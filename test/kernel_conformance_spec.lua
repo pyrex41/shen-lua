@@ -96,7 +96,7 @@ if arg[1] == "--child" then
     io.write("ADDED\t", table.concat(TN.drivers_added, ","), "\n")
     -- the by-hypothesis comparison must stay on the arena (E.eqterm)
     local PC = require("prolog_compile")
-    local defs = TN.defuns_of(io.open((os.getenv("SHEN_KL_DIR") or (here .. "klambda"))
+    local defs = TN.defuns_of(io.open((os.getenv("SHEN_KL_DIR") or (here .. "klambda/" .. require("kernels").select()))
                                       .. "/t-star.kl"):read("*a"))
     for _, name in ipairs({ "shen.by-hypothesis", "shen.by-hypothesis-h" }) do
       if defs[name] then
@@ -150,7 +150,7 @@ local function kernel(name, edits)
   local dir = tmp .. "/" .. name
   os.execute("mkdir -p " .. sh_quote(dir))
   for _, f in ipairs(KERNEL_FILES) do
-    local src = slurp(here .. "klambda/" .. f .. ".kl")
+    local src = slurp(here .. "klambda/" .. require("kernels").select() .. "/" .. f .. ".kl")
     if edits[f] then src = edits[f](src) end
     spit(dir .. "/" .. f .. ".kl", src)
   end

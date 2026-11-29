@@ -27,7 +27,7 @@ ffi.cdef[[int chdir(const char*); char *getcwd(char*, size_t);]]
 local cwdbuf = ffi.new("char[4096]")
 assert(ffi.C.getcwd(cwdbuf, 4096) ~= nil)
 local ROOT = ffi.string(cwdbuf)
-local TESTS = os.getenv("SHEN_TESTS_DIR") or "tests"
+local TESTS = os.getenv("SHEN_TESTS_DIR") or ("tests/" .. P.KERNEL_VERSION)
 assert(ffi.C.chdir(TESTS) == 0, "tests dir not found: " .. TESTS)
 
 -- same environment fixes typecheck_alloc.lua needs

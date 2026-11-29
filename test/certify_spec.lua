@@ -11,7 +11,9 @@ local function sh_quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" e
 local LUA = (arg[-1] or "luajit")
 
 local dir = os.tmpname(); os.remove(dir); os.execute("mkdir -p " .. sh_quote(dir))
-os.execute("cp " .. sh_quote(here .. "tests/harness.shen") .. " " .. sh_quote(dir .. "/harness.shen"))
+package.path = here .. "?.lua;" .. package.path
+local KERNEL = require("kernels").select()
+os.execute("cp " .. sh_quote(here .. "tests/" .. KERNEL .. "/harness.shen") .. " " .. sh_quote(dir .. "/harness.shen"))
 local function suite(body)
   local f = assert(io.open(dir .. "/kerneltests.shen", "w")); f:write(body); f:close()
 end
@@ -38,8 +40,9 @@ case("the suite stops early", '(report "t" 1 1)\n(this is not closed\n', 1, 1, "
 do
   suite(good)
   local src = assert(io.open(here .. "run-kernel-tests.lua")):read("*a")
-  src = src:gsub('local EXPECTED_BY_KERNEL = %{[^}]*%}',
-                 'local EXPECTED_BY_KERNEL = { ["0.0"] = 1 }', 1)
+  local replaced
+  src, replaced = src:gsub('\nfor _, k in ipairs%(require%("kernels"%)%.list%) do[^\n]*', "", 1)
+  check(replaced == 1, "unknown kernel: the table was emptied")
   local copy = dir .. "/rkt.lua"
   local f = assert(io.open(copy, "w")); f:write(src); f:close()
   local cmd = "cd " .. sh_quote(here) .. " && SHEN_TESTS_DIR=" .. sh_quote(dir)

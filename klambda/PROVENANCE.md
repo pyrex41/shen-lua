@@ -1,13 +1,17 @@
-# Provenance of the vendored KLambda kernel
+# Provenance of the vendored KLambda kernels
 
-## Current: ShenOSKernel 43.7
+`<version>/` holds that kernel's `.kl` files and `../tests/<version>/` its test
+suite; `SHEN_KERNEL` selects one (`../kernels.lua`).
+
+## Default: ShenOSKernel 43.7
 
 - **Repository**: `Shen-Language/shen-sources`, tag `shen-43.7`
   (tag object `4112f674b3d22a962324564b512bfcc2f9ee90ae`), commit
   `7b1d1305a4acab575cffda344c6048b14b0e37c7`
 - **Release asset**: `ShenOSKernel-43.7.tar.gz`
   - SHA-256: `55911dd95b719aa0eaeff8fbd926fcbbb9cfafab04dc01f6e283750b9461e487`
-  - All 23 `.kl` files and `tests/` are byte-identical to the extracted archive.
+  - All 23 `.kl` files (`43.7/`) and `tests/` (`../tests/43.7/`) are
+    byte-identical to the extracted archive.
 - `(version)` reports `"43.7"` (set in `init.kl`).
 - Against 43.4, the defuns that differ (ignoring generated variable numbers)
   are in `dict.kl` (new `shen.dict-index`), `macros.kl` (`shen.process-let`,
@@ -18,8 +22,9 @@
   `shen.dict-index`. The native typechecker's fingerprints
   (`scripts/kernel-fingerprints.lua`) are all unchanged.
 
-## Previous: ShenOSKernel 43.4
+## Also carried: ShenOSKernel 43.4
 
+- `43.4/` and `../tests/43.4/`, byte-identical to the extracted archive.
 - Tag `shen-43.4`, commit `f34b307b490880eedcfe1f5e5d3cc24ca3d2602e`; asset
   SHA-256 `15e7972e6bf0cd65d37c2eba85750b8839d2dbadda41027eae0c88e5017a2756`.
 - Since 43.3/43.4 `kernel` and `stlib.kl` must move together: stlib's

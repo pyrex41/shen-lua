@@ -33,6 +33,10 @@ end
 
 local here = arg[0]:gsub("test/[^/]*$", "")
 if here == "" then here = "./" end
+package.path = here .. "?.lua;" .. package.path
+local KERNEL = require("kernels").select()
+-- shen.*sigf* after boot, per kernel (43.7 adds read-data and eval-data)
+local SIGF = { ["43.7"] = 467, ["43.4"] = 465 }
 
 local function sh_quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 
@@ -115,9 +119,9 @@ do
   local kwarm = boot(kc .. " SHEN_FASL_DIR=" .. sh_quote(d1))
   local kwarm2 = boot(kc .. " SHEN_FASL_DIR=" .. sh_quote(d2))
 
-  -- ShenOSKernel 43.7 plus extensions, checked-integer, and the 292 stdlib
-  -- signatures. 43.7 adds read-data and eval-data.
-  check(ref:find("sigf 467 ", 1, true) ~= nil,
+  -- The kernel, its extensions, checked-integer, and the precompiled stdlib
+  -- signatures.
+  check(ref:find("sigf " .. SIGF[KERNEL] .. " ", 1, true) ~= nil,
         "#46: uncached boot registers kernel, extension, checked-integer and stdlib signatures")
   check(ref:find("typecheck 49", 1, true) ~= nil,
         "#46: uncached boot typechecks a user definition")
@@ -243,7 +247,7 @@ local F = P.F
 
 do
   -- shen.assoc->: compile the kernel definition under an alias name.
-  local src = assert(io.open(here .. "klambda/reader.kl", "rb")):read("*a")
+  local src = assert(io.open(here .. "klambda/" .. KERNEL .. "/reader.kl", "rb")):read("*a")
   for _, f in ipairs(R.read_all(src)) do
     if R.is_cons(f) and R.is_symbol(f[1]) and f[1].name == "defun"
        and R.is_cons(f[2]) and R.is_symbol(f[2][1])

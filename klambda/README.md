@@ -1,4 +1,8 @@
-# Vendored KLambda for ShenOSKernel 43.7
+# Vendored KLambda for ShenOSKernel 43.7 and 43.4
+
+`43.7/` (the default) and `43.4/` each hold one release's files;
+`SHEN_KERNEL=<version>` selects one. The rest of this page describes 43.7; 43.4
+has the same file set (see [PROVENANCE.md](PROVENANCE.md)).
 
 These are the KLambda sources of **ShenOSKernel 43.7** (community
 [`shen-sources`](https://github.com/Shen-Language/shen-sources) release

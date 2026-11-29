@@ -1,7 +1,8 @@
 -- test/dict_spec.lua — the native property store (prims.lua get/put/unput/arity)
 -- reads and writes the same buckets as the kernel's portable dict (dict.kl).
 -- 43.5 moved bucket selection to shen.dict-index; a native that disagrees still
--- boots, but KL and native code stop seeing each other's entries.
+-- boots, but KL and native code stop seeing each other's entries. Runs on
+-- whichever kernel SHEN_KERNEL selects.
 --   luajit test/dict_spec.lua
 local here = (arg[0]:gsub("test/[^/]*$", ""))
 package.path = (here ~= "" and here or "./") .. "?.lua;" .. package.path
@@ -35,7 +36,11 @@ shen.eval([[
 ]])
 
 local keys = "[alpha beta gamma delta epsilon zeta eta theta a b c d e f g h]"
-for _, size in ipairs({ 1, 2, 3, 7, 64 }) do
+-- a size-1 dict is broken in the kernel's own code before 43.5, the release that
+-- added shen.dict-index
+local sizes = { 2, 3, 7, 64 }
+if shen.prims.F["shen.dict-index"] then table.insert(sizes, 1, 1) end
+for _, size in ipairs(sizes) do
   local d = "(value dict-spec.*d*)"
   shen.eval("(set dict-spec.*d* (shen.dict " .. size .. "))")
   shen.eval("(dict-spec.fill " .. d .. " " .. keys .. ")")

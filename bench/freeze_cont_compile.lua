@@ -5,14 +5,14 @@ pcall(function() require("jit").off() end)
 
 local n = tonumber(os.getenv("N") or "4")
 local files = {
-  "klambda/macros.kl",
-  "klambda/core.kl",
-  "klambda/reader.kl",
-  "klambda/writer.kl",
-  "klambda/yacc.kl",
-  "klambda/prolog.kl",
-  "klambda/sequent.kl",
-  "klambda/t-star.kl",
+  "klambda/43.7/macros.kl",
+  "klambda/43.7/core.kl",
+  "klambda/43.7/reader.kl",
+  "klambda/43.7/writer.kl",
+  "klambda/43.7/yacc.kl",
+  "klambda/43.7/prolog.kl",
+  "klambda/43.7/sequent.kl",
+  "klambda/43.7/t-star.kl",
 }
 
 local function compile_all()

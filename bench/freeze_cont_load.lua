@@ -74,19 +74,19 @@ P.F["y-or-n?"] = function() return true end
 P.FA[P.F["y-or-n?"]] = 1
 
 local files = {
-  "tests/yacc.shen",
-  "tests/c-minus.shen",
-  "tests/interpreter.shen",
-  "tests/prologinterp.shen",
-  "tests/montague.shen",
-  "klambda/macros.kl",
+  "tests/43.7/yacc.shen",
+  "tests/43.7/c-minus.shen",
+  "tests/43.7/interpreter.shen",
+  "tests/43.7/prologinterp.shen",
+  "tests/43.7/montague.shen",
+  "klambda/43.7/macros.kl",
 }
 
 -- macros.kl is KL, not Shen; skip load for that. Recompile the defuns as a
 -- stand-in for "compile factorised kernel".
 local C = require("compiler")
 time("recompile_macros_kl", function()
-  local src = assert(io.open("klambda/macros.kl")):read("*a")
+  local src = assert(io.open("klambda/43.7/macros.kl")):read("*a")
   for _, f in ipairs(R.read_all(src)) do
     if R.is_cons(f) and R.is_symbol(f[1]) and f[1].name == "defun" then
       P.load_chunk(C.cdefun(f), "macros-re")()
@@ -95,11 +95,11 @@ time("recompile_macros_kl", function()
 end)
 
 for _, path in ipairs({
-  "tests/yacc.shen",
-  "tests/c-minus.shen",
-  "tests/interpreter.shen",
-  "tests/prologinterp.shen",
-  "tests/montague.shen",
+  "tests/43.7/yacc.shen",
+  "tests/43.7/c-minus.shen",
+  "tests/43.7/interpreter.shen",
+  "tests/43.7/prologinterp.shen",
+  "tests/43.7/montague.shen",
 }) do
   local name = path:match("([^/]+)$")
   time("load_" .. name, function()
@@ -110,6 +110,6 @@ end
 -- typed load of a fat file (typecheck + compile)
 P.F["tc"](R.intern("+"))
 time("typed_load_nqueens", function()
-  P.F["load"]("tests/n queens.shen")
+  P.F["load"]("tests/43.7/n queens.shen")
 end)
 io.stderr:write("mode=" .. mode .. "\n")

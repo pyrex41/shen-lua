@@ -44,8 +44,23 @@ for _, v in ipairs({ "5", "99", false }) do
 end
 do
   local code, out, built = build("4", "43.4")
+  check(code == 0 and built, "43.4 builds\n" .. out)
+  check(not out:find("warning: manifest kernel-version", 1, true), "43.4 is certified")
+  code, out, built = build("4", "43.2")
   check(code == 0 and built, "another kernel still builds\n" .. out)
-  check(out:find("warning: manifest kernel-version=43.4", 1, true) ~= nil, "another kernel warns")
+  check(out:find("warning: manifest kernel-version=43.2", 1, true) ~= nil, "another kernel warns")
+end
+
+-- a defun stage 1 left out is backfilled from the manifest's own kernel:
+-- shen.dict-index is in 43.7 and not in 43.4
+write("user.kl", "(defun u (X) (shen.dict-index X X))\n")
+do
+  local _, out = build("4", "43.7")
+  check(out:find("UNDER-SHAKE: shen.dict-index", 1, true) ~= nil, "43.7 backfills from 43.7\n" .. out)
+  _, out = build("4", "43.4")
+  check(out:find("UNDER-SHAKE: shen.dict-index", 1, true) == nil, "43.4 backfills from 43.4\n" .. out)
+  check(out:find("shen.dict-index is referenced but provided nowhere", 1, true) ~= nil,
+        "43.4 has no shen.dict-index\n" .. out)
 end
 os.execute("rm -rf " .. sh_quote(dir))
 
