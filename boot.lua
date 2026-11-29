@@ -537,7 +537,7 @@ end
 -- (ShenOSKernel 43.1 has no top-level forms at all — its kernel signatures are
 -- precompiled closures in init.kl's shen.initialise-signedfuncs — so on the
 -- vendored kernel hoist_tail finds nothing to hoist. The machinery stays for
--- S42-shaped trees via SHEN_KL_DIR. Since 43.3 the stdlib's 290 signatures are
+-- S42-shaped trees via SHEN_KL_DIR. Since 43.3 the stdlib signatures are
 -- precompiled in stlib.kl and are not replayed here; the datatype rule
 -- compiles are cached separately (stlib_datatypes).)
 -- On the S42.0 kernel, klambda/types.kl ended with 161 top-level
@@ -1518,7 +1518,7 @@ end
 -- defuns stay loaded but are not registered as Shen functions).
 local STDLIB_LOADED = false
 
--- ShenOSKernel 43.3 precompiles the 290 stdlib signature abstractions as
+-- ShenOSKernel 43.3 precompiles the stdlib signature abstractions as
 -- (shen.declare-with-signature Name Type (freeze Abstraction)) inside
 -- stlib.kl. A warm boot no longer runs the type theory per signature, and the
 -- old <kernel cache>.stlib signature sidecar is gone. typecheck_native wraps
