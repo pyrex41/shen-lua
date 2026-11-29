@@ -108,8 +108,17 @@ end
 assert(man.kernel, MANIFEST .. ": missing kernel=")
 assert(man.init, MANIFEST .. ": missing init=")
 assert(#man.user > 0, MANIFEST .. ": no user= entries")
-if man["kernel-version"] ~= "43.4" then
-  io.stderr:write(("yggdrasil-build: warning: manifest kernel-version=%s, this port is certified against 43.4\n")
+-- A manifest layout this builder does not know is an error: it cannot tell what
+-- a newer field would require of it. A kernel it is not certified for is only a
+-- warning.
+local MANIFEST_VERSIONS = { ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true }
+if not MANIFEST_VERSIONS[man["manifest-version"] or ""] then
+  io.stderr:write(("yggdrasil-build: error: unknown manifest-version=%s (this builder reads 1, 2, 3 and 4)\n")
+    :format(tostring(man["manifest-version"])))
+  os.exit(1)
+end
+if man["kernel-version"] ~= "43.7" then
+  io.stderr:write(("yggdrasil-build: warning: manifest kernel-version=%s, this port is certified against 43.7\n")
     :format(tostring(man["kernel-version"])))
 end
 

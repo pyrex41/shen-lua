@@ -3172,6 +3172,108 @@ function C.compile_expr_chunk(form)
   end)
 end
 
+-- ------------------------------------------------------------------
+-- Deeply nested applications. A long (+ a b c ...) macroexpands into one
+-- right-nested call per argument, and Lua's parser limits how deep an
+-- expression may go. C.split_deep names the inner calls with `let`, every
+-- SPLIT_DEPTH levels, keeping left-to-right evaluation. prims.lua applies it
+-- only to a form whose ordinary code failed to load.
+-- ------------------------------------------------------------------
+local SPLIT_DEPTH = 16
+local split_wrap
+
+-- form -> expression, its call depth; `binds` receives { name, value } pairs
+-- that must be evaluated, in order, before the expression
+local function split_expr(form, binds)
+  if not is_cons(form) then return form, 0 end
+  local head = car(form)
+  local items = to_array(form)
+  local op = is_symbol(head) and head.name
+  local function rebuild()
+    local acc = NIL
+    for i = #items, 1, -1 do acc = cons(items[i], acc) end
+    return acc
+  end
+  if op == "let" and #items == 4 then
+    -- the value runs first, so its bindings may move out; the body's may not
+    local d
+    items[3], d = split_expr(items[3], binds)
+    items[4] = split_wrap(items[4])
+    return rebuild(), d + 1
+  elseif op == "if" and #items == 4 then
+    local d
+    items[2], d = split_expr(items[2], binds)
+    items[3], items[4] = split_wrap(items[3]), split_wrap(items[4])
+    return rebuild(), d + 1
+  elseif op == "cond" then
+    for i = 2, #items do
+      local clause = items[i]
+      if is_cons(clause) and is_cons(cdr(clause)) then
+        items[i] = cons(split_wrap(car(clause)),
+                        cons(split_wrap(car(cdr(clause))), NIL))
+      end
+    end
+    return rebuild(), 1
+  elseif op == "lambda" and #items == 3 then
+    items[3] = split_wrap(items[3])
+    return rebuild(), 1
+  elseif op == "and" or op == "or" or op == "do" or op == "freeze"
+      or op == "trap-error" or op == "type" then
+    -- some operands are conditional, delayed or guarded: nothing moves out
+    local n = op == "type" and 2 or #items
+    for i = 2, n do items[i] = split_wrap(items[i]) end
+    return rebuild(), 1
+  elseif op == "defun" then
+    return form, 0
+  end
+  -- an application: operands run left to right (a symbol head names the
+  -- function and is not an operand)
+  local first = op and 2 or 1
+  local own, depth, last = {}, 0, 0
+  for i = first, #items do
+    own[i] = {}
+    local d
+    items[i], d = split_expr(items[i], own[i])
+    if d > depth then depth = d end
+    if #own[i] > 0 then last = i end
+  end
+  for i = first, #items do
+    for _, b in ipairs(own[i]) do binds[#binds + 1] = b end
+    -- an operand left of one with bindings must be evaluated before them
+    if i < last and is_cons(items[i]) then
+      local v = R.intern(gen("shen-lua.split"))
+      binds[#binds + 1] = { v, items[i] }
+      items[i] = v
+    end
+  end
+  depth = depth + 1
+  local expr = rebuild()
+  if depth >= SPLIT_DEPTH then
+    local v = R.intern(gen("shen-lua.split"))
+    binds[#binds + 1] = { v, expr }
+    return v, 0
+  end
+  return expr, depth
+end
+
+function split_wrap(form)
+  local binds = {}
+  local expr = split_expr(form, binds)
+  for i = #binds, 1, -1 do
+    expr = cons(R.intern("let"), cons(binds[i][1], cons(binds[i][2], cons(expr, NIL))))
+  end
+  return expr
+end
+
+-- (defun F Params Body) or an expression, with deep call nests named by `let`
+function C.split_deep(form)
+  if is_cons(form) and is_symbol(car(form)) and car(form).name == "defun" then
+    local a = to_array(form)
+    return cons(a[1], cons(a[2], cons(a[3], cons(split_wrap(a[4]), NIL))))
+  end
+  return split_wrap(form)
+end
+
 -- compile any top-level form to a Lua statement string
 function C.compile_top(form, wide)
   if is_cons(form) and is_symbol(car(form)) and car(form).name == "defun" then

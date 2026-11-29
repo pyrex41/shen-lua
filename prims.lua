@@ -2165,8 +2165,8 @@ function P.install_native_stdlib()
     return data
   end
 
-  -- Property store (get/put/unput/arity) over the ShenOSKernel 42.2 dict
-  -- (dict.kl). A dict is an absvector
+  -- Property store (get/put/unput/arity) over the portable dict (dict.kl).
+  -- A dict is an absvector
   --   address 0: shen.dictionary   1: capacity   2: entry count
   --   address 3+i: bucket i  — an assoc list of (Key . Props)
   -- where Props is itself an assoc list of (Prop . Value). In the pure-array
@@ -2183,13 +2183,24 @@ function P.install_native_stdlib()
   local arity_sym = intern("arity")
   local dict_sym = intern("shen.dictionary")
   local lambda_form_sym = intern("shen.lambda-form")
+  -- Since 43.5 the kernel picks a bucket with shen.dict-index; before that it
+  -- used (hash Key Capacity) directly. A Yggdrasil slice of an older kernel
+  -- has no shen.dict-index, and the natives must agree with its KL.
+  local has_dict_index = F["shen.dict-index"] ~= nil
   -- bucket address of `key` in dict `vec`: returns bucket, slot index (v[]).
   local function bucket_at(vec, key)
     if getmetatable(vec) ~= Vmt or vec[2] ~= dict_sym then return nil, nil end
     local cap = vec[3]
     if type(cap) ~= "number" or cap <= 0 then return nil, nil end
-    local h = hash(key, cap)
-    if type(h) ~= "number" then return nil, nil end
+    local h
+    if has_dict_index then
+      h = hash(key, cap + 1)
+      if type(h) ~= "number" then return nil, nil end
+      if h > 0 and h <= cap then h = h - 1 else h = 0 end
+    else
+      h = hash(key, cap)
+      if type(h) ~= "number" then return nil, nil end
+    end
     local slot = h + 5
     local b = vec[slot]
     if b == nil or b == fail_sym then return nil, nil end
@@ -3106,19 +3117,48 @@ local function is_width_error(msg)
       or msg:find("function or expression too complex", 1, true) ~= nil
 end
 
--- defun_form: when the ordinary code for this defun exceeds a Lua limit,
--- recompile it in wide mode (loads that succeed never pay for this)
-local function compile_and_load(luasrc, chunkname, defun_form)
-  local fn
-  if defun_form then
-    local ok, res = pcall(load_chunk, luasrc, chunkname)
-    if ok then
-      fn = res
-    elseif is_width_error(res) then
-      fn = load_chunk(require("compiler").compile_top(defun_form, true), chunkname)
-    else
-      error(res, 0)
+-- Lua limits on how deeply one expression may nest
+local function is_depth_error(msg)
+  msg = tostring(msg)
+  return msg:find("too many syntax levels", 1, true) ~= nil
+      or msg:find("too many C levels", 1, true) ~= nil
+      or msg:find("function or expression too complex", 1, true) ~= nil
+end
+
+-- `form`'s ordinary code was rejected with `err`: compile it another way. First
+-- in wide mode; then with the inner calls of deep nests named by `let`
+-- (compiler.lua, split_deep). An expression is retried as the body of a
+-- function, where each let is a statement and wide mode applies.
+local DEEP_EVAL = "shen-lua.deep-eval"
+local function load_oversize(form, chunkname, err)
+  local function is_limit(e) return is_width_error(e) or is_depth_error(e) end
+  if not is_limit(err) then error(err, 0) end
+  local C = require("compiler")
+  local is_defun = is_cons(form) and is_symbol(form[1]) and form[1].name == "defun"
+  local function attempt(split, wide)
+    local f = split and C.split_deep(form) or form
+    local tail = ""
+    if not is_defun then
+      f = cons(intern("defun"), cons(intern(DEEP_EVAL), cons(NIL, cons(f, NIL))))
+      tail = "\nreturn F[" .. string.format("%q", DEEP_EVAL) .. "]()"
     end
+    local ok, fn = pcall(load_chunk, C.compile_top(f, wide) .. tail, chunkname)
+    if ok then return fn end
+    if not is_limit(fn) then error(fn, 0) end
+    err = fn
+  end
+  local fn = attempt(false, true) or attempt(true, false) or attempt(true, true)
+  if fn then return fn end
+  error(err, 0)
+end
+
+-- source_form: the KL form `luasrc` was compiled from, recompiled if the code
+-- exceeds a Lua limit (loads that succeed never pay for this)
+local function compile_and_load(luasrc, chunkname, source_form)
+  local fn
+  if source_form then
+    local ok, res = pcall(load_chunk, luasrc, chunkname)
+    fn = ok and res or load_oversize(source_form, chunkname, res)
   else
     fn = load_chunk(luasrc, chunkname)
   end
@@ -3174,7 +3214,7 @@ function P.eval(form)
     compile_and_load(C.compile_top(form), "shen:" .. nm, form)
     return form[2][1]   -- the function NAME symbol (car of cdr), as shen-c returns
   end
-  return compile_and_load(C.compile_expr_chunk(form), "eval")
+  return compile_and_load(C.compile_expr_chunk(form), "eval", form)
 end
 
 return P

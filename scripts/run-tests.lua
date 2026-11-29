@@ -40,6 +40,8 @@ local specs = {
   "test/seg_pool_spec.lua",
   "test/gc_pause_spec.lua",
   "test/datatype_consume_spec.lua",
+  "test/deep_compile_spec.lua",
+  "test/dict_spec.lua",
   "test/engine_spec.lua",
   "test/eqterm_spec.lua",
   "test/embed_values_spec.lua",
@@ -67,6 +69,7 @@ local specs = {
   "test/typecheck_lazy_spec.lua",
   "test/utf8_strings_spec.lua",
   "test/wide_compile_spec.lua",
+  "test/yggdrasil_build_spec.lua",
 }
 
 local function sh_quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end

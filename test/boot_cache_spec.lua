@@ -115,9 +115,9 @@ do
   local kwarm = boot(kc .. " SHEN_FASL_DIR=" .. sh_quote(d1))
   local kwarm2 = boot(kc .. " SHEN_FASL_DIR=" .. sh_quote(d2))
 
-  -- ShenOSKernel 43.4 plus extensions, checked-integer, and the 290 stdlib
-  -- signatures. The public stream APIs add three signatures over 42.2.
-  check(ref:find("sigf 465 ", 1, true) ~= nil,
+  -- ShenOSKernel 43.7 plus extensions, checked-integer, and the 292 stdlib
+  -- signatures. 43.7 adds read-data and eval-data.
+  check(ref:find("sigf 467 ", 1, true) ~= nil,
         "#46: uncached boot registers kernel, extension, checked-integer and stdlib signatures")
   check(ref:find("typecheck 49", 1, true) ~= nil,
         "#46: uncached boot typechecks a user definition")

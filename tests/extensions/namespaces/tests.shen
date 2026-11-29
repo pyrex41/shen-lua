@@ -175,4 +175,201 @@
 (extension-tests.assert-error "with-externals accepts exactly one enclosed form"
   (freeze (read-from-string "(shen.x.namespace a (with-externals [foo] foo bar))")))
 
+(extension-tests.assert-equal "exported names resolve through a use prefix, renamed or not"
+  (namespace-tests.user.measure 3) 3)
+(extension-tests.assert-equal "imports bind bare names, renamed or not"
+  (namespace-tests.user.sized 3) 9)
+(extension-tests.assert-equal "a facade re-exports another namespace's names"
+  (namespace-tests.user.via-facade 4) 16)
+(extension-tests.assert-equal "exported data symbols keep their owner's identity"
+  (namespace-tests.user.tag-of) namespace-tests.shape.tag)
+(extension-tests.assert-equal "shadowing leaves the system function alone elsewhere"
+  (length [1 2 3]) 3)
+(extension-tests.assert-equal "a renamed export stands for the original definition"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (use namespace-tests.shape => s) (define ref -> [s.width s.make]))")
+  [[define namespace-tests.compare.ref -> [cons namespace-tests.shape.side [cons namespace-tests.shape.make []]]]])
+(extension-tests.assert-equal "imports resolve to their owner's symbols"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (import namespace-tests.shape make area => size) (define ref -> [make size]))")
+  [[define namespace-tests.compare.ref -> [cons namespace-tests.shape.make [cons namespace-tests.shape.area []]]]])
+(extension-tests.assert-equal "a facade's names stand for the original definitions"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (use namespace-tests.facade => f) (define ref -> [f.square f.area]))")
+  [[define namespace-tests.compare.ref -> [cons namespace-tests.shape.make [cons namespace-tests.shape.area []]]]])
+(extension-tests.assert-equal "owners without exports stay open"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (use namespace-tests.model => model) (define ref -> [model.anything]))")
+  [[define namespace-tests.compare.ref -> [cons namespace-tests.model.anything []]]])
+(extension-tests.assert-equal "shadowed names are qualified, others keep the system's"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (shadow length) (define ref -> [length map]))")
+  [[define namespace-tests.compare.ref -> [cons namespace-tests.compare.length [cons map []]]]])
+(extension-tests.assert-equal "a shadowed system name can label a datatype"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (shadow print) (datatype print X : number; ________ X : thing;))")
+  [namespace-tests.compare.print#type])
+(extension-tests.assert-equal "scoped externals take precedence over imports"
+  (read-from-string "(shen.x.namespace namespace-tests.compare (import namespace-tests.shape make) (define ref -> (cons (with-externals [make] make) [make])))")
+  [[define namespace-tests.compare.ref -> [cons make [cons namespace-tests.shape.make []]]]])
+(extension-tests.assert-equal "exported vocabularies stay unqualified"
+  (read-from-string "(shen.x.namespace namespace-tests.vocabulary-owner (externals [mov]) (export mov)) (shen.x.namespace namespace-tests.compare (import namespace-tests.vocabulary-owner mov) (define ref -> [mov local]))")
+  [[define namespace-tests.compare.ref -> [cons mov [cons namespace-tests.compare.local []]]]])
+(extension-tests.assert-equal "a shadowed name can be defined and exported"
+  (do (read-from-string "(shen.x.namespace namespace-tests.lists (shadow length) (export length) (define length -> zero))")
+      (get namespace-tests.lists shen.x.namespaces.exports))
+  [[length | namespace-tests.lists.length]])
+(extension-tests.assert-equal "reading a namespace again keeps its interface"
+  (do (read-from-string "(shen.x.namespace namespace-tests.lists (shadow length) (export length) (define length -> zero))")
+      (get namespace-tests.lists shen.x.namespaces.exports))
+  [[length | namespace-tests.lists.length]])
+(extension-tests.assert-equal "blocks add to an interface"
+  (do (read-from-string "(shen.x.namespace namespace-tests.lists (export total) (define total -> 0))")
+      (get namespace-tests.lists shen.x.namespaces.exports))
+  [[total | namespace-tests.lists.total] [length | namespace-tests.lists.length]])
+
+(extension-tests.assert-error "names an owner does not export are refused"
+  (freeze (read-from-string "(shen.x.namespace a (use namespace-tests.shape => s) (define f -> (s.hidden)))")))
+(extension-tests.assert-error "a renamed export is not public under its own name"
+  (freeze (read-from-string "(shen.x.namespace a (use namespace-tests.shape => s) (define f -> s.side))")))
+(extension-tests.assert-error "unexported names cannot be imported"
+  (freeze (read-from-string "(shen.x.namespace a (import namespace-tests.shape hidden))")))
+(extension-tests.assert-error "a local name is imported once"
+  (freeze (read-from-string "(shen.x.namespace a (import namespace-tests.shape make => x area => x))")))
+(extension-tests.assert-error "a name is not both shadowed and imported"
+  (freeze (read-from-string "(shen.x.namespace a (shadow make) (import namespace-tests.shape make))")))
+(extension-tests.assert-error "imported names cannot be defined"
+  (freeze (read-from-string "(shen.x.namespace a (import namespace-tests.shape make) (define make X -> X))")))
+(extension-tests.assert-error "imported names cannot also be external"
+  (freeze (read-from-string "(shen.x.namespace a (externals [make]) (import namespace-tests.shape make))")))
+(extension-tests.assert-error "re-exports through a prefix need a name of their own"
+  (freeze (read-from-string "(shen.x.namespace a (use namespace-tests.shape => s) (export s.make))")))
+(extension-tests.assert-error "a public name stands for one thing"
+  (freeze (read-from-string "(shen.x.namespace a (export b => x c => x))")))
+(extension-tests.assert-error "datatype labels cannot be system names"
+  (freeze (read-from-string "(shen.x.namespace a (datatype print X : number; ________ X : thing;))")))
+(extension-tests.assert-error "import needs a non-variable owner"
+  (freeze (read-from-string "(shen.x.namespace a (import Owner f))")))
+(extension-tests.assert-error "a rename needs a name after =>"
+  (freeze (read-from-string "(shen.x.namespace a (export f =>))")))
+(extension-tests.assert-error "variables cannot be shadowed"
+  (freeze (read-from-string "(shen.x.namespace a (shadow X))")))
+(extension-tests.assert-error "exports must precede the body"
+  (freeze (read-from-string "(shen.x.namespace a (define f -> 1) (export f))")))
+
+\\ Syntax annotation is separate from expansion and receives raw arguments.
+(set namespace-tests.*syntax-calls* 0)
+(set namespace-tests.*syntax-input* [])
+
+(define namespace-tests.annotate
+  [namespace-tests.labelled Label Expression]
+  -> (do (set namespace-tests.*syntax-calls*
+           (+ 1 (value namespace-tests.*syntax-calls*)))
+         (set namespace-tests.*syntax-input*
+           [namespace-tests.labelled Label Expression])
+         [namespace-tests.labelled [protect Label] Expression]))
+
+(define namespace-tests.introduced
+  [namespace-tests.declaration Name Field]
+  -> [Name (intern (cn (str Name) (cn "." (str Field))))])
+
+(define namespace-tests.annotated
+  Form
+  -> (shen.x.namespaces.qualify
+       Form "namespace-tests.scope"
+       (@p [[dsl | namespace-tests]]
+           [[size | namespace-tests.shape.area]])
+       []))
+
+(extension-tests.assert-equal "syntax registration returns its canonical head"
+  (shen.x.namespaces.register-syntax namespace-tests.labelled (fn namespace-tests.annotate))
+  namespace-tests.labelled)
+(extension-tests.assert-equal "use aliases select the annotator before arguments are qualified"
+  (namespace-tests.annotated [dsl.labelled size [size item]])
+  (@p [namespace-tests.labelled [protect size] [namespace-tests.shape.area namespace-tests.scope.item]] [item]))
+(extension-tests.assert-equal "the annotator sees a resolved head and untouched arguments"
+  (value namespace-tests.*syntax-input*) [namespace-tests.labelled size [size item]])
+(extension-tests.assert-equal "an annotator runs once for its form"
+  (value namespace-tests.*syntax-calls*) 1)
+(extension-tests.assert-equal "import aliases also select the canonical annotator"
+  (fst (shen.x.namespaces.qualify [build size [size item]] "namespace-tests.scope"
+         (@p [] [[build | namespace-tests.labelled] [size | namespace-tests.shape.area]]) []))
+  [namespace-tests.labelled [protect size] [namespace-tests.shape.area namespace-tests.scope.item]])
+(extension-tests.assert-equal "an imported head is not qualified a second time"
+  (fst (shen.x.namespaces.qualify [build label 42] "namespace-tests.scope"
+         (@p [[namespace-tests | missing]] [[build | namespace-tests.labelled]]) []))
+  [namespace-tests.labelled [protect label] 42])
+
+(defmacro namespace-tests.labelled-macro
+  [namespace-tests.labelled [protect Label] Expression] -> [cons Label [cons Expression []]])
+(extension-tests.assert-equal "ordinary macros consume annotations after expression qualification"
+  (read-from-string "(shen.x.namespace namespace-tests.scope (import namespace-tests labelled => field) (import namespace-tests.shape area => size) (define example X -> (field size (size X))))")
+  [[define namespace-tests.scope.example X -> [cons size [cons [namespace-tests.shape.area X] []]]]])
+(extension-tests.assert-equal "protected variables remain protected for later free-variable checks"
+  (read-from-string "(shen.x.namespace namespace-tests.scope (define free X -> (protect Y)))")
+  [[define namespace-tests.scope.free X -> [protect (protect Y)]]])
+(extension-tests.assert-equal "protected compound syntax is left intact"
+  (namespace-tests.annotated [protect [dsl.labelled size [size item]]])
+  (@p [protect [dsl.labelled size [size item]]] []))
+(extension-tests.assert-equal "protection does not escape into sibling expressions"
+  (fst (namespace-tests.annotated [cons [protect size] size]))
+  [cons [protect size] namespace-tests.shape.area])
+(extension-tests.assert-equal "scoped externals still apply to annotated value expressions"
+  (fst (namespace-tests.annotated [with-externals [cons size []] [dsl.labelled size [size item]]]))
+  [namespace-tests.labelled [protect size] [size namespace-tests.scope.item]])
+(extension-tests.assert-equal "a shadowed head does not select the original annotator"
+  (fst (shen.x.namespaces.qualify [build size] "namespace-tests.scope"
+         (@p [] [[build | namespace-tests.scope.build]]) []))
+  [namespace-tests.scope.build namespace-tests.scope.size])
+(extension-tests.assert-equal "initialising again preserves annotation registrations"
+  (do (shen.x.namespaces.initialise)
+      (fst (namespace-tests.annotated [dsl.labelled size 42])))
+  [namespace-tests.labelled [protect size] 42])
+
+(define namespace-tests.changed-head
+  _ -> [namespace-tests.other])
+(define namespace-tests.improper-form
+  _ -> [namespace-tests.invalid | tail])
+(define namespace-tests.annotation-error
+  _ -> (simple-error "annotation failed"))
+
+(shen.x.namespaces.register-syntax namespace-tests.invalid (fn namespace-tests.changed-head))
+(extension-tests.assert-error "annotation must preserve the resolved head"
+  (freeze (namespace-tests.annotated [dsl.invalid])))
+(shen.x.namespaces.register-syntax namespace-tests.invalid (fn namespace-tests.improper-form))
+(extension-tests.assert-error "annotation must return a proper form"
+  (freeze (namespace-tests.annotated [dsl.invalid])))
+(shen.x.namespaces.register-syntax namespace-tests.invalid (fn namespace-tests.annotation-error))
+(extension-tests.assert-equal "annotation errors propagate unchanged"
+  (trap-error (namespace-tests.annotated [dsl.invalid]) (/. E (error-to-string E)))
+  "annotation failed")
+(extension-tests.assert-error "syntax registration requires a non-variable symbol"
+  (freeze (shen.x.namespaces.register-syntax 42 (fn namespace-tests.annotate))))
+
+(extension-tests.assert-equal "definition registration returns its canonical head"
+  (shen.x.namespaces.register-definitions namespace-tests.declaration (fn namespace-tests.introduced))
+  namespace-tests.declaration)
+(extension-tests.assert-error "generated definitions cannot replace imported aliases"
+  (freeze (shen.x.namespaces.qualify [dsl.declaration row value] "namespace-tests.scope"
+            (@p [[dsl | namespace-tests]] [[row.value | namespace-tests.shape.area]]) [])))
+(extension-tests.assert-error "declaration checks also dispatch through imported heads"
+  (freeze (shen.x.namespaces.qualify [build row value] "namespace-tests.scope"
+            (@p [] [[build | namespace-tests.declaration] [row.value | namespace-tests.shape.area]]) [])))
+(extension-tests.assert-equal "generated definitions may use explicitly shadowed names"
+  (fst (shen.x.namespaces.qualify [dsl.declaration row value] "namespace-tests.scope"
+         (@p [[dsl | namespace-tests]] [[row.value | namespace-tests.scope.row.value]]) []))
+  [namespace-tests.declaration namespace-tests.scope.row value])
+
+(define namespace-tests.invalid-names _ -> [42])
+(shen.x.namespaces.register-definitions namespace-tests.declaration (fn namespace-tests.invalid-names))
+(extension-tests.assert-error "definition enumerators must return literal names"
+  (freeze (namespace-tests.annotated [dsl.declaration row value])))
+(extension-tests.assert-equal "definition unregistration returns its canonical head"
+  (shen.x.namespaces.unregister-definitions namespace-tests.declaration)
+  namespace-tests.declaration)
+(extension-tests.assert-equal "unregistering a declaration removes its checks"
+  (fst (namespace-tests.annotated [dsl.declaration row value]))
+  [namespace-tests.declaration namespace-tests.scope.row value])
+(extension-tests.assert-equal "syntax unregistration returns its canonical head"
+  (shen.x.namespaces.unregister-syntax namespace-tests.labelled)
+  namespace-tests.labelled)
+(extension-tests.assert-equal "unregistered forms use ordinary namespace qualification"
+  (fst (namespace-tests.annotated [dsl.labelled size 42]))
+  [namespace-tests.labelled namespace-tests.shape.area 42])
+(shen.x.namespaces.unregister-syntax namespace-tests.invalid)
+
 (shen.unregister-source-form shen.x.namespace)
