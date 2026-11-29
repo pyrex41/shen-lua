@@ -171,14 +171,14 @@ To add a kernel:
 
 1. Download its release archive, check its SHA-256, and copy `klambda/` to
    `klambda/<version>/` and `tests/` to `tests/<version>/`, unmodified.
-2. Add its entry (version and test count) to [`kernels.lua`](kernels.lua), and
+2. Add its entry (version, test and signature counts) to [`kernels.lua`](kernels.lua), and
    make it the `default` there if it should be.
 3. Diff the defuns against the previous kernel and check every native override
    (`prims.lua`, `prolog_engine.lua`, `typecheck_native.lua`;
    `scripts/kernel-fingerprints.lua` covers the type checker). Where kernels
    differ, detect the feature in the loaded kernel, not the version string.
-4. Add the version to the matrix in `.github/workflows/ci.yml`, its signature
-   count to `test/boot_cache_spec.lua`, and its source and hash to
+4. Add the version to the matrix in `.github/workflows/ci.yml`, and its source
+   and hash to
    [`klambda/PROVENANCE.md`](klambda/PROVENANCE.md).
 
 ## Install

@@ -35,8 +35,8 @@ local here = arg[0]:gsub("test/[^/]*$", "")
 if here == "" then here = "./" end
 package.path = here .. "?.lua;" .. package.path
 local KERNEL = require("kernels").select()
--- shen.*sigf* after boot, per kernel (43.7 adds read-data and eval-data)
-local SIGF = { ["43.7"] = 467, ["43.4"] = 465 }
+local SIGF = require("kernels").find(KERNEL).sigf
+assert(SIGF, "add sigf for kernel " .. KERNEL .. " to kernels.lua")
 
 local function sh_quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 
@@ -121,7 +121,7 @@ do
 
   -- The kernel, its extensions, checked-integer, and the precompiled stdlib
   -- signatures.
-  check(ref:find("sigf " .. SIGF[KERNEL] .. " ", 1, true) ~= nil,
+  check(ref:find("sigf " .. SIGF .. " ", 1, true) ~= nil,
         "#46: uncached boot registers kernel, extension, checked-integer and stdlib signatures")
   check(ref:find("typecheck 49", 1, true) ~= nil,
         "#46: uncached boot typechecks a user definition")

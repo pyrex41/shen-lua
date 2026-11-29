@@ -4,9 +4,10 @@
 local M = {
   default = "43.7",
   -- tests: how many tests that kernel's kerneltests.shen runs (make certify)
+  -- sigf: signatures in shen.*sigf* after boot (test/boot_cache_spec.lua)
   list = {
-    { version = "43.7", tests = 157 },
-    { version = "43.4", tests = 154 },
+    { version = "43.7", tests = 157, sigf = 467 },
+    { version = "43.4", tests = 154, sigf = 465 },
   },
 }
 
