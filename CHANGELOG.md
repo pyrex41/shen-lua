@@ -5,6 +5,8 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-30
+
 ### Changed
 
 - **Kernel: ShenOSKernel 43.7 added, and the default** (community
