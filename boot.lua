@@ -144,6 +144,11 @@ do
   end
 end
 
+-- SHEN_KERNEL picks one of the vendored kernels (kernels.lua). A single-file
+-- bundle carries one kernel and sets P.KERNEL_VERSION before requiring boot.
+local KERNEL_VERSION = P.KERNEL_VERSION or require("kernels").select()
+P.KERNEL_VERSION = KERNEL_VERSION
+
 local function find_kldir()
   local env = os.getenv("SHEN_KL_DIR")
   if env and env ~= "" then return env end
@@ -158,7 +163,7 @@ local function find_kldir()
   local src = debug.getinfo(1, "S").source
   local here = src:match("^@(.*)[/\\][^/\\]*$")
   if here then
-    candidates[#candidates+1] = here .. "/klambda"
+    candidates[#candidates+1] = here .. "/klambda/" .. KERNEL_VERSION
     local tree = here:match("^(.*)/share/lua/[%d.]+$")
     if tree then
       -- any installed version of the rock (scm-1, 0.9.0-1, ...): glob the
@@ -167,7 +172,8 @@ local function find_kldir()
       local ls = io.popen('ls -1 "' .. rocksdir .. '" 2>/dev/null')
       if ls then
         for ver in ls:lines() do
-          candidates[#candidates+1] = rocksdir .. "/" .. ver .. "/klambda"
+          candidates[#candidates+1] = rocksdir .. "/" .. ver .. "/klambda/"
+            .. KERNEL_VERSION
         end
         ls:close()
       end
@@ -179,11 +185,11 @@ local function find_kldir()
   end
 
   -- Last resort: assume the vendored location (will produce a clear error)
-  return "klambda"
+  return "klambda/" .. KERNEL_VERSION
 end
 local KLDIR = find_kldir() .. "/"
 P.KLDIR = KLDIR   -- resolved .kl directory (trailing /), for typecheck_native
--- Boot order for the ShenOSKernel-43.4 kernel (community shen-sources line).
+-- Boot order, the same for every vendored kernel (community shen-sources line).
 -- Every 43.1 .kl file is pure defuns: no module has load-time side effects, so
 -- the order below (upstream make.shen's module order, then the booted
 -- extensions, then the precompiled standard library) is for readability only.
@@ -223,7 +229,7 @@ P.GLOBALS["*implementation*"] = rawget(_G, "jit") and "LuaJIT" or _VERSION
 P.GLOBALS["*port*"]           = "shen-lua"
 P.GLOBALS["*porters*"]        = "shen-lua contributors"
 P.GLOBALS["*os*"]             = (package.config and package.config:sub(1,1) == "\\") and "Windows" or "Unix"
-P.GLOBALS["*release*"]        = "0.1"  -- port release; kernel *version* comes from init.kl ("43.4")
+P.GLOBALS["*release*"]        = "0.1"  -- port release; kernel *version* comes from init.kl
 
 -- ---- kernel bytecode cache -------------------------------------------------
 -- Loading the kernel from .kl sources costs ~0.8s (read + parse + KL->Lua
@@ -288,8 +294,10 @@ local function cache_path()
     if not home or home == "" then return nil end
     dir = home .. "/.cache"
   end
+  -- (and one per kernel version, for the same reason)
+  local build = jit and (jit.version .. jit.arch) or _VERSION
   return dir .. "/shen-lua/kernel-"
-      .. bit.tohex(fnv1a(jit and (jit.version .. jit.arch) or _VERSION))
+      .. bit.tohex(fnv1a(KERNEL_VERSION, fnv1a(build)))
       .. ".bin"
 end
 
@@ -486,7 +494,7 @@ end
 -- modules, 4 booted extensions and the precompiled stlib. The opt-in
 -- extension-namespaces.kl / extension-type-annotations.kl are vendored but
 -- not booted.
--- The KLambda sources are vendored under `klambda/` so the repository
+-- The KLambda sources are vendored under `klambda/<version>/` so the repository
 -- is self-contained. You can still override with SHEN_KL_DIR (e.g. to point
 -- at a full ShenOSKernel checkout during development).
 
@@ -537,7 +545,7 @@ end
 -- (ShenOSKernel 43.1 has no top-level forms at all — its kernel signatures are
 -- precompiled closures in init.kl's shen.initialise-signedfuncs — so on the
 -- vendored kernel hoist_tail finds nothing to hoist. The machinery stays for
--- S42-shaped trees via SHEN_KL_DIR. Since 43.3 the stdlib's 290 signatures are
+-- S42-shaped trees via SHEN_KL_DIR. Since 43.3 the stdlib signatures are
 -- precompiled in stlib.kl and are not replayed here; the datatype rule
 -- compiles are cached separately (stlib_datatypes).)
 -- On the S42.0 kernel, klambda/types.kl ended with 161 top-level
@@ -1518,7 +1526,7 @@ end
 -- defuns stay loaded but are not registered as Shen functions).
 local STDLIB_LOADED = false
 
--- ShenOSKernel 43.3 precompiles the 290 stdlib signature abstractions as
+-- ShenOSKernel 43.3 precompiles the stdlib signature abstractions as
 -- (shen.declare-with-signature Name Type (freeze Abstraction)) inside
 -- stlib.kl. A warm boot no longer runs the type theory per signature, and the
 -- old <kernel cache>.stlib signature sidecar is gone. typecheck_native wraps

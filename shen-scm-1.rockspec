@@ -8,14 +8,14 @@ source = {
 }
 
 description = {
-   summary = "A speed-focused LuaJIT port of the Shen language (kernel 42.2)",
+   summary = "A speed-focused LuaJIT port of the Shen language (kernels 43.7 and 43.4)",
    detailed = [[
 shen-lua runs the Shen language on LuaJIT 2.1 by compiling KLambda to Lua
 source. Embed with `local shen = require("shen")` (boot/eval/call/fn plus
 list/symbol marshaling), or use the `shen` launcher for a REPL, running
 .shen files, and -e one-liners. Requires LuaJIT (Lua 5.1 semantics + FFI);
-the ShenOSKernel 42.2 KLambda sources (kernel, extensions and precompiled
-standard library) are bundled and compiled on first boot, then served from a
+the ShenOSKernel 43.7 and 43.4 KLambda sources (kernel, extensions and
+precompiled standard library; SHEN_KERNEL selects, default 43.7) are bundled and compiled on first boot, then served from a
 bytecode cache.
 ]],
    homepage = "https://github.com/pyrex41/shen-lua",
@@ -33,6 +33,7 @@ build = {
    type = "builtin",
    modules = {
       shen             = "shen.lua",
+      kernels          = "kernels.lua",
       boot             = "boot.lua",
       prims            = "prims.lua",
       runtime          = "runtime.lua",
@@ -47,9 +48,9 @@ build = {
    install = {
       bin = { shen = "bin/shen" },
    },
-   -- The vendored ShenOSKernel 42.2 KLambda sources, compiled on boot.
+   -- The vendored ShenOSKernel KLambda sources, compiled on boot.
    -- They land in the rock directory
-   -- (<tree>/lib/luarocks/rocks-5.1/shen/scm-1/klambda); boot.lua's
+   -- (<tree>/lib/luarocks/rocks-5.1/shen/scm-1/klambda/<version>); boot.lua's
    -- find_kldir() derives that path from its own install location.
    copy_directories = { "klambda" },
 }

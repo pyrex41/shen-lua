@@ -46,7 +46,7 @@ local ALIASED = {
   "shen.<strcontents>", "shen.<alphanums>",
 }
 do
-  local src = assert(io.open(here .. "klambda/reader.kl", "rb")):read("*a")
+  local src = assert(io.open(here .. "klambda/" .. require("boot").KERNEL_VERSION .. "/reader.kl", "rb")):read("*a")
   local function alias(text)
     for _, name in ipairs(ALIASED) do
       local pat = name:gsub("[%p]", "%%%0")

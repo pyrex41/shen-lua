@@ -242,7 +242,7 @@ end
 
 -- read-file-as-string / bytelist
 do
-  local path = "klambda/sys.kl"
+  local path = "klambda/43.7/sys.kl"
   ab("read-file-as-string sys.kl x 20", { "read-file-as-string" }, [[
     (defun read-file-as-string (V2221)
       (let W2222 (open V2221 in)
@@ -325,7 +325,7 @@ end
 
 -- end-to-end: prime*? hammers integer? on (/ X Div)
 print("\n== end-to-end ==")
-P.F["load"]("tests/prime.shen")
+P.F["load"]("tests/43.7/prime.shen")
 do
   local saved = save({ "integer?" })
   local function run() return F["prime*?"](1000003) end

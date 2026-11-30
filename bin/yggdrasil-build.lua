@@ -108,9 +108,20 @@ end
 assert(man.kernel, MANIFEST .. ": missing kernel=")
 assert(man.init, MANIFEST .. ": missing init=")
 assert(#man.user > 0, MANIFEST .. ": no user= entries")
-if man["kernel-version"] ~= "43.4" then
-  io.stderr:write(("yggdrasil-build: warning: manifest kernel-version=%s, this port is certified against 43.4\n")
-    :format(tostring(man["kernel-version"])))
+-- A manifest layout this builder does not know is an error: it cannot tell what
+-- a newer field would require of it. A kernel it is not certified for is only a
+-- warning.
+local MANIFEST_VERSIONS = { ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true }
+if not MANIFEST_VERSIONS[man["manifest-version"] or ""] then
+  io.stderr:write(("yggdrasil-build: error: unknown manifest-version=%s (this builder reads 1, 2, 3 and 4)\n")
+    :format(tostring(man["manifest-version"])))
+  os.exit(1)
+end
+local kernels = require("kernels")
+local certified_kernel = kernels.find(man["kernel-version"])
+if not certified_kernel then
+  io.stderr:write(("yggdrasil-build: warning: manifest kernel-version=%s, this port is certified against %s\n")
+    :format(tostring(man["kernel-version"]), kernels.names()))
 end
 
 -- ---- 2. load the port's compiler ------------------------------------------
@@ -161,7 +172,7 @@ end
 -- Walk every form collecting names in call (head) position that are neither
 -- locally bound, port-provided (P.F / special forms), nor defined by a defun
 -- in the shaken output. Any such name found in the port's vendored certified
--- 42 kernel (klambda/*.kl) is BACKFILLED into the kernel chunk — with a
+-- kernel (klambda/<version>/*.kl) is BACKFILLED into the kernel chunk — with a
 -- loud warning, because each backfill is a stage-1 shaker bug that should be
 -- fixed in yggdrasil.shen. Names found nowhere are warn-only (they may be
 -- guarded-dead, like shen.read-unit-string behind shen.char-stinput?).
@@ -195,15 +206,18 @@ local function walk_calls(form, bound, called)
   while R.is_cons(cur) do walk_calls(cur[1], bound, called); cur = cur[2] end
 end
 
--- name -> defun form, from the certified kernel vendored in this checkout
+-- name -> defun form, from the certified kernel vendored in this checkout: the
+-- manifest's own version, or the default one for a version this port lacks
 local certified = {}
 do
-  local p = io.popen("ls '" .. root .. "/klambda'")
+  local kldir = root .. "/klambda/"
+    .. (certified_kernel and certified_kernel.version or kernels.default)
+  local p = io.popen("ls '" .. kldir .. "'")
   if p then
     for line in p:lines() do
       local nm = line:match("^(.+)%.kl$")
       if nm then
-        for _, f in ipairs(R.read_all(read_file(root .. "/klambda/" .. nm .. ".kl"))) do
+        for _, f in ipairs(R.read_all(read_file(kldir .. "/" .. nm .. ".kl"))) do
           if R.is_cons(f) and R.is_symbol(f[1]) and f[1].name == "defun" then
             certified[f[2][1].name] = f
           end

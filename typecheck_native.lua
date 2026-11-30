@@ -559,12 +559,12 @@ function M.install(Pmod, Emod)
 
   -- 1) translate the driver defuns straight out of klambda/t-star.kl.
   -- A single-file bundle embeds the .kl sources as P.KL_SOURCES (no files
-  -- on disk); otherwise read from SHEN_KL_DIR / the vendored klambda/.
+  -- on disk); otherwise read from SHEN_KL_DIR / the vendored klambda/<version>/.
   local function read_kl(name)
     if P.KL_SOURCES and P.KL_SOURCES[name] then return P.KL_SOURCES[name] end
     local dirs = {
       P.KLDIR,                                        -- boot's resolved dir
-      (os.getenv("SHEN_KL_DIR") or "klambda") .. "/",
+      (os.getenv("SHEN_KL_DIR") or ("klambda/" .. P.KERNEL_VERSION)) .. "/",
       "../cl-source/ShenOSKernel-42/klambda/",      -- boot's other candidate
     }
     for _, d in ipairs(dirs) do

@@ -23,7 +23,7 @@ print("Kernel initialised. Version:", P.F["version"] and P.F["version"]() or "?"
 -- `open` primitive — ALL kernel file I/O (load -> read-file -> open, plus the
 -- suite's write-to-file output) funnels through it, so prefixing there is
 -- equivalent to a chdir for the suite's purposes.
-local tests_dir = os.getenv("SHEN_TESTS_DIR") or "tests"
+local tests_dir = os.getenv("SHEN_TESTS_DIR") or ("tests/" .. P.KERNEL_VERSION)
 local chdir_done = false
 local ok_ffi, ffi = pcall(require, "ffi")
 if ok_ffi then
@@ -134,14 +134,15 @@ print("\n=== Test run finished ===")
 print("kerneltests result:", ok2 and "ok" or e2)
 
 -- The suite passes only if it finished, nothing failed and every test ran. The number
--- of tests belongs to the kernel release: a new kernel needs an entry here.
+-- of tests belongs to the kernel release: a new kernel needs an entry in kernels.lua.
 -- SHEN_EXPECTED_TESTS is for this script's own spec.
-local EXPECTED_BY_KERNEL = { ["43.2"] = 154, ["43.4"] = 154 }
+local EXPECTED_BY_KERNEL = {}
+for _, k in ipairs(require("kernels").list) do EXPECTED_BY_KERNEL[k.version] = k.tests end
 local version = P.F["version"]()
 local EXPECTED = tonumber(os.getenv("SHEN_EXPECTED_TESTS")) or EXPECTED_BY_KERNEL[version]
 if not EXPECTED then
   print("FAILED: no expected test count for kernel " .. tostring(version)
-        .. "; add it to EXPECTED_BY_KERNEL in run-kernel-tests.lua")
+        .. "; add it to kernels.lua")
   os.exit(1)
 end
 print(string.format("Counters: passed=%d failed=%d expected=%d", passed, failed, EXPECTED))

@@ -1,7 +1,7 @@
 # shen-lua
 
 [Shen](https://shenlanguage.org) on **LuaJIT 2.1**: pattern matching, optional
-sequent types, and Prolog, compiled to Lua. ShenOSKernel 43.4, **154/154**
+sequent types, and Prolog, compiled to Lua. ShenOSKernel 43.7, **157/157**
 official kernel tests. Embeds in any Lua host. Plain Lua 5.1/5.4/5.5 works too (slower,
 still correct).
 
@@ -79,7 +79,7 @@ bin/shen -q prog.shen          # *hush*: silences load echo *and* (output ...)
 own output stays, load chatter does not. `-q` sets `*hush*`, which on kernel 42
 gates `pr` itself.
 
-The launcher finds the vendored `klambda/` next to the checkout, so `bin/shen`
+The launcher finds the vendored `klambda/<version>/` next to the checkout, so `bin/shen`
 works from any cwd.
 
 ## Embed
@@ -147,11 +147,39 @@ More under [`examples/`](examples/README.md). A full tour:
 
 ```sh
 make test                      # port specs (test/*_spec.lua)
-luajit run-kernel-tests.lua    # official 43.4 suite → 154/154
+luajit run-kernel-tests.lua    # official 43.7 suite → 157/157
+SHEN_KERNEL=43.4 make test-all  # both tiers on 43.4 (suite → 154/154)
 ```
 
-The kernel suite is vendored in `tests/`. Port specs cover primitives, REPL,
+Each kernel's suite is vendored in `tests/<version>/`. Port specs cover primitives, REPL,
 interop, tail-call lowering, boot caches, UTF-8 strings.
+
+## Kernels
+
+| `SHEN_KERNEL` | kernel | suite |
+|---|---|---:|
+| `43.7` (default) | ShenOSKernel 43.7 | 157 |
+| `43.4` | ShenOSKernel 43.4 | 154 |
+
+`SHEN_KERNEL=43.4 bin/shen` boots the other kernel; `(version)` reports it, and
+an unknown value is an error that lists the supported ones. Each kernel has its
+own bytecode cache. A single-file bundle carries one kernel, chosen when it is
+built (`SHEN_KERNEL=43.4 luajit build/make-bundle.lua`). The Yggdrasil builder
+takes the kernel from the shaken program's manifest and is certified for both.
+
+To add a kernel:
+
+1. Download its release archive, check its SHA-256, and copy `klambda/` to
+   `klambda/<version>/` and `tests/` to `tests/<version>/`, unmodified.
+2. Add its entry (version, test and signature counts) to [`kernels.lua`](kernels.lua), and
+   make it the `default` there if it should be.
+3. Diff the defuns against the previous kernel and check every native override
+   (`prims.lua`, `prolog_engine.lua`, `typecheck_native.lua`;
+   `scripts/kernel-fingerprints.lua` covers the type checker). Where kernels
+   differ, detect the feature in the loaded kernel, not the version string.
+4. Add the version to the matrix in `.github/workflows/ci.yml`, and its source
+   and hash to
+   [`klambda/PROVENANCE.md`](klambda/PROVENANCE.md).
 
 ## Install
 
@@ -160,7 +188,7 @@ luarocks install shen                       # launcher + modules
 luarocks make --local shen-scm-1.rockspec   # this tree
 ```
 
-LuaJIT required (`lua == 5.1`). This tree uses ShenOSKernel **43.4**; release
+LuaJIT required (`lua == 5.1`). This tree carries ShenOSKernel **43.7** (default) and **43.4**; release
 **0.13.0** uses community 43.4, **0.12.0** was the first on the community 43.2 kernel, **0.11.1** uses Tarver's S42 kernel; **0.9.0** was 41.1. Or grab `shen-bundle.lua` from
 [Releases](https://github.com/pyrex41/shen-lua/releases/latest) — one file,
 `require("shen-bundle")`.
@@ -201,7 +229,7 @@ overrides, `=off` disables); user fasls in `~/.cache/shen-lua-fasl/`
 
 ## Requirements
 
-LuaJIT 2.1. Kernel sources are in `klambda/` (see
+LuaJIT 2.1. Kernel sources are in `klambda/<version>/` (see
 [`klambda/PROVENANCE.md`](klambda/PROVENANCE.md)). `SHEN_KL_DIR` can point at
 another tree.
 

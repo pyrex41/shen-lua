@@ -5,6 +5,29 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+### Changed
+
+- **Kernel: ShenOSKernel 43.7 added, and the default** (community
+  `Shen-Language/shen-sources`, tag `shen-43.7`, commit
+  `7b1d1305a4acab575cffda344c6048b14b0e37c7`, release tarball SHA-256
+  `55911dd9...e487`). 43.4 stays: `SHEN_KERNEL=43.4` selects it. The kernels
+  moved to `klambda/<version>/` and their suites to `tests/<version>/`, all
+  byte-identical to the release archives (157 and 154 tests). `kernels.lua`
+  lists them; CI runs both.
+- The native `get` / `put` / `unput` / `arity` pick dictionary buckets with the
+  rule of `shen.dict-index` (43.5) when the loaded kernel defines it. 43.4, and
+  a shaken program from an older kernel, keep the old rule.
+- `bin/yggdrasil-build.lua` is certified for 43.4 and 43.7 (another
+  `kernel-version` warns), backfills from the manifest's kernel, and fails on a
+  `manifest-version` other than 1 to 4.
+
+### Fixed
+
+- A form with calls nested past Lua's parser limit, such as `(+ 1 2 ... 100)`,
+  now compiles: the inner calls are named by `let`, keeping evaluation order.
+  43.5 expands long `+`, `*`, `append` and similar forms in one macro pass, and
+  the 43.7 suite's `regressions/long-forms.shen` needs this.
+
 ## [0.13.0] - 2026-11-09
 
 ### Changed
