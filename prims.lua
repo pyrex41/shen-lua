@@ -1092,6 +1092,7 @@ local function curried(sym, need, got)
   end)
 end
 function P.install_native_lambda_entry()
+  if P.KERNEL_SOURCE_TRUSTED == false then return end
   if NATIVE_LAMBDA_ENTRY then return end
   if type(F["arity"]) ~= "function" then return end
   local function lambda_entry(name)

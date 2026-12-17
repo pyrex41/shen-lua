@@ -189,6 +189,42 @@ local function find_kldir()
 end
 local KLDIR = find_kldir() .. "/"
 P.KLDIR = KLDIR   -- resolved .kl directory (trailing /), for typecheck_native
+
+-- Native overrides are source-bound. A caller may provide SHEN_KL_DIR, but the
+-- compiled Lua implementations are admitted only for an exact copy of a
+-- kernel whose complete source set was qualified. This protects Prolog and
+-- the hand-ported typechecker as well as the ordinary prims.
+local SOURCE_FINGERPRINT_FILES = {
+  "core", "declarations", "dict", "extension-expand-dynamic",
+  "extension-features", "extension-launcher", "extension-namespaces",
+  "extension-programmable-pattern-matching", "extension-type-annotations",
+  "init", "load", "macros", "prolog", "reader", "sequent", "stlib",
+  "sys", "t-star", "toplevel", "track", "types", "writer", "yacc",
+}
+local VERIFIED_SOURCE_FINGERPRINT = {
+  ["43.4"] = "2132b1f8", ["43.7"] = "56b2e5d0",
+  ["43.8"] = "abbf5490", ["43.9"] = "d743e920",
+}
+local function source_fingerprint(dir)
+  local h = 2166136261
+  for _, name in ipairs(SOURCE_FINGERPRINT_FILES) do
+    local f = io.open(dir .. name .. ".kl", "rb")
+    if not f then return nil end
+    local s = f:read("*a"); f:close()
+    for i = 1, #name do h = (h * 16777619 + name:byte(i)) % 4294967296 end
+    h = (h * 16777619) % 4294967296
+    for i = 1, #s do h = (h * 16777619 + s:byte(i)) % 4294967296 end
+    h = (h * 16777619) % 4294967296
+  end
+  return string.format("%08x", h)
+end
+local observed_source_fingerprint = source_fingerprint(KLDIR)
+P.KERNEL_SOURCE_FINGERPRINT = observed_source_fingerprint
+P.KERNEL_SOURCE_TRUSTED = observed_source_fingerprint ~= nil
+  and observed_source_fingerprint == VERIFIED_SOURCE_FINGERPRINT[KERNEL_VERSION]
+if not P.KERNEL_SOURCE_TRUSTED then
+  io.stderr:write("shen-lua: native overrides disabled for unverified kernel source ", KLDIR, "\n")
+end
 -- Boot order, the same for every vendored kernel (community shen-sources line).
 -- Every 43.1 .kl file is pure defuns: no module has load-time side effects, so
 -- the order below (upstream make.shen's module order, then the booted
@@ -500,6 +536,7 @@ end
 
 -- Native overrides, installed after the compiled KL defuns are all in F.
 local function install_native_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return end
   -- shen.lambda-entry without a KL->Lua compile per entry: every
   -- update-lambda-table (each `define`, and the 326 stdlib arities that
   -- (stlib.initialise-arities) registers at boot) builds one.
