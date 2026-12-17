@@ -128,19 +128,35 @@ end
 
 function M.same(a, b) return rawequal(a, b) end
 
+local function structural_equal(a, b, seen)
+  if a == b then return true end
+  if type(a) ~= type(b) or type(a) ~= "table" then return false end
+  seen = seen or {}
+  if seen[a] and seen[a][b] then return true end
+  seen[a] = seen[a] or {}; seen[a][b] = true
+  local n = math.max(a.n or 0, b.n or 0)
+  for i = 1, n do if not structural_equal(a[i], b[i], seen) then return false end end
+  for k,v in pairs(a) do
+    if k ~= "n" and not structural_equal(v, b[k], seen) then return false end
+  end
+  return true
+end
+
 -- Find a Shen dictionary entry.  The portable representation is an array with
 -- buckets at slots 5..capacity+4, where each bucket is a cons list of
 -- [key | value] pairs.  Plain Lua tables are accepted for foundation tests.
 function M.dict_find(d, key)
-  if type(d) ~= "table" then return nil end
-  if d[2] == "shen.dictionary" and type(d[3]) == "number" then
+  if type(d) ~= "table" then error("dict-find: expected dictionary") end
+  local tag = d[2]
+  local tag_name = type(tag) == "table" and tag.name or tag
+  if tag_name == "shen.dictionary" and type(d[3]) == "number" then
     local cap = d[3]
     local h = d.hash and d.hash(key, cap + 1) or nil
     if h then
       local bucket = d[h + 5]
       while type(bucket) == "table" do
         local pair = bucket[1]
-        if type(pair) == "table" and rawequal(pair[1], key) then return pair end
+        if type(pair) == "table" and structural_equal(pair[1], key) then return pair end
         bucket = bucket[2]
       end
       return nil
@@ -153,13 +169,14 @@ function M.dict_find(d, key)
       local bucket = d[slot]
       while type(bucket) == "table" do
         local pair = bucket[1]
-        if type(pair) == "table" and (rawequal(pair[1], key) or pair[1] == key) then return pair end
+        if type(pair) == "table" and structural_equal(pair[1], key) then return pair end
         bucket = bucket[2]
       end
     end
     return nil
   end
-  return d[key]
+  if tag_name ~= "shen.dictionary" then return d[key] end
+  error("dict-find: malformed dictionary")
 end
 
 -- Exact XXH64 (seed zero), using a portable pair of unsigned 32-bit words.
@@ -194,8 +211,8 @@ local function mul64(a,b,c,d)
 end
 local function rotl(lo,hi,r)
   r=r%64; if r==0 then return lo,hi end
-  if r<32 then return (lo*2^r + math.floor(hi/2^(32-r)))%TWO32, (hi*2^r + math.floor(lo/2^(32-r)))%TWO32 end
-  r=r-32; return (hi*2^r + math.floor(lo/2^(32-r)))%TWO32, (lo*2^r + math.floor(hi/2^(32-r)))%TWO32
+  if r<32 then local m=2^(32-r); return (lo%m)*2^r+math.floor(hi/m), (hi%m)*2^r+math.floor(lo/m) end
+  r=r-32; local m=2^(32-r); return (hi%m)*2^r+math.floor(lo/m), (lo%m)*2^r+math.floor(hi/m)
 end
 local function shr(lo,hi,r)
   if r==0 then return lo,hi end
@@ -212,10 +229,10 @@ local P5L,P5H=374761413,668265263
 local function read32(x,i) return M.u8(x,i)+M.u8(x,i+1)*256+M.u8(x,i+2)*65536+M.u8(x,i+3)*16777216 end
 local function read64(x,i) return read32(x,i),read32(x,i+4) end
 local function round64(lo,hi,kl,kh)
-  lo,hi=mul64(lo,hi,P2L,P2H); lo,hi=add64(lo,hi,kl,kh); lo,hi=rotl(lo,hi,31); return mul64(lo,hi,P1L,P1H)
+  kl,kh=mul64(kl,kh,P2L,P2H); lo,hi=add64(lo,hi,kl,kh); lo,hi=rotl(lo,hi,31); return mul64(lo,hi,P1L,P1H)
 end
 local function merge(lo,hi,kl,kh)
-  local a,b=round64(kl,kh,0,0); a,b=bxor(lo,a),bxor(hi,b); a,b=mul64(a,b,P1L,P1H); return add64(a,b,P4L,P4H)
+  local a,b=round64(0,0,kl,kh); a,b=bxor(lo,a),bxor(hi,b); a,b=mul64(a,b,P1L,P1H); return add64(a,b,P4L,P4H)
 end
 local function xxh_one(x,start,len)
   local p=start; local hL,hH
@@ -231,7 +248,7 @@ local function xxh_one(x,start,len)
   else hL,hH=P5L,P5H end
   hL,hH=add64(hL,hH,len,0)
   while p+8<=start+len do local kL,kH=round64(0,0,read64(x,p)); hL,hH=bxor(hL,kL),bxor(hH,kH); hL,hH=rotl(hL,hH,27); hL,hH=mul64(hL,hH,P1L,P1H); hL,hH=add64(hL,hH,P4L,P4H); p=p+8 end
-  if p+4<=start+len then local k=read32(x,p); local kL=mul64(k,0,P1L,P1H); hL=bxor(hL,kL); hL,hH=rotl(hL,hH,23); hL,hH=mul64(hL,hH,P2L,P2H); hL,hH=add64(hL,hH,P3L,P3H); p=p+4 end
+  if p+4<=start+len then local k=read32(x,p); local kL,kH=mul64(k,0,P1L,P1H); hL,hH=xor64(hL,hH,kL,kH); hL,hH=rotl(hL,hH,23); hL,hH=mul64(hL,hH,P2L,P2H); hL,hH=add64(hL,hH,P3L,P3H); p=p+4 end
   while p<start+len do local zL,zH=mul64(M.u8(x,p),0,P5L,P5H); hL,hH=xor64(hL,hH,zL,zH); hL,hH=rotl(hL,hH,11); hL,hH=mul64(hL,hH,P1L,P1H); p=p+1 end
   local qL,qH=shr(hL,hH,33); hL,hH=xor64(hL,hH,qL,qH); hL,hH=mul64(hL,hH,P2L,P2H)
   qL,qH=shr(hL,hH,29); hL,hH=xor64(hL,hH,qL,qH); hL,hH=mul64(hL,hH,P3L,P3H)
@@ -246,8 +263,8 @@ function M.xxh64(to, from, start, width, count)
 end
 
 function M.pvar_offset(p)
-  if type(p) == "table" then return p.offset or p[3] or p[1] end
-  return nil
+  if type(p) == "table" and type(p[2]) == "table" and p[2].name == "shen.pvar" and type(p[3]) == "number" then return p[3] end
+  error("pvar-offset: expected prolog variable")
 end
 
 function M.primitives()

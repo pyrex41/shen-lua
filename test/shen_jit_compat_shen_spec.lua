@@ -1,0 +1,10 @@
+local shen = require("shen")
+shen.boot { quiet = true }
+local C = require("port.shen_jit_compat")
+local d = shen.eval("(shen.dict 8)")
+assert(C.dict_find(d, shen.eval("foo")) == nil)
+local p = shen.eval("(shen.make-prolog-variable 7)")
+assert(C.pvar_offset(p) == 7)
+local ok = pcall(C.dict_find, {}, shen.eval("foo")); assert(ok)
+local bad = pcall(C.pvar_offset, {}); assert(not bad)
+print("shen_jit_compat_shen_spec: ok")
