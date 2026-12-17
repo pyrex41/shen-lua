@@ -1,0 +1,5 @@
+(shen.module
+  (version 1)
+  (name grammar)
+  (requires buffer bytes io option result)
+  (sources tc- "grammar.shen"))

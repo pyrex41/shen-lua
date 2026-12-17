@@ -1,0 +1,5 @@
+(shen.module
+  (version 1)
+  (name codec)
+  (requires numbers buffer result word)
+  (sources tc- "codec/runtime.shen" "codec/expand.shen"))
