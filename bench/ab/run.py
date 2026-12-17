@@ -70,12 +70,14 @@ def repo_meta(root, impl=None):
         lua_version = None
     side_tuning = os.environ.get("PERF_%s_JIT_TUNING" % (impl.upper())) if impl else None
     effective_tuning = side_tuning or os.environ.get("SHEN_JIT_TUNING", "default")
+    side_trap = os.environ.get("PERF_%s_TRAP_FACTORY" % (impl.upper())) if impl else None
     return {
         "commit": git("rev-parse", "HEAD"),
         "lua": lua_version,
         "kernel": os.environ.get("SHEN_KERNEL", "default"),
         "jit_opt": os.environ.get("SHEN_JIT_OPT", "default"),
         "jit_tuning": effective_tuning,
+        "trap_factory": side_trap or os.environ.get("SHEN_TRAP_FACTORY", "off"),
         "jit_options_effective": (["sizemcode=2048", "maxmcode=131072",
                                     "maxtrace=8000", "maxside=400"] +
                                    (["hotloop=500", "hotexit=100"]
@@ -87,6 +89,9 @@ def env(impl, extra=None):
     tuning = os.environ.get("PERF_%s_JIT_TUNING" % impl.upper())
     if tuning:
         e["SHEN_JIT_TUNING"] = "" if tuning == "default" else tuning
+    trap = os.environ.get("PERF_%s_TRAP_FACTORY" % impl.upper())
+    if trap:
+        e["SHEN_TRAP_FACTORY"] = trap
     e.update(extra or {}); return e
 def rec(suite, impl, key, val, **kw):
     row = dict(suite=suite, impl=impl, key=key, val=val, **kw)
