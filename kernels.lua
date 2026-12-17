@@ -7,6 +7,7 @@ local M = {
   -- sigf: signatures in shen.*sigf* after boot (test/boot_cache_spec.lua)
   list = {
     { version = "43.7", tests = 157, sigf = 467 },
+    { version = "43.8", tests = 159, sigf = 467 },
     { version = "43.4", tests = 154, sigf = 465 },
   },
 }

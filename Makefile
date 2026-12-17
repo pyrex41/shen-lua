@@ -33,7 +33,7 @@ test:
 # kernel and runs the vendored ShenOSKernel acceptance tests under tests/<version>/
 # (SHEN_KERNEL selects the kernel, default 43.7).
 certify:
-	$(LUA) run-kernel-tests.lua
+	SHEN_FASL=off $(LUA) run-kernel-tests.lua
 
 # golden: 27 typecheck and Prolog results, and the y-combinator's inference count.
 golden:
