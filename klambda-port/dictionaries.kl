@@ -1,7 +1,7 @@
-(defun get (X P D) (lua.dict-get X P D))
+(defun put (V1 V2 V3 V4) (shen.lua.dict-put V1 V2 V3 V4))
 
-(defun put (X P V D) (lua.dict-put X P V D))
+(defun unput (V1 V2 V3) (shen.lua.dict-unput V1 V2 V3))
 
-(defun unput (X P D) (lua.dict-unput X P D))
+(defun get (V1 V2 V3) (shen.lua.dict-get V1 V2 V3))
 
-(defun arity (X) (lua.dict-arity X))
+(defun arity (V1) (shen.lua.dict-arity V1))

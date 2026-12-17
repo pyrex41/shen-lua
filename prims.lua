@@ -292,9 +292,12 @@ P.defprim = defprim
 local function defdirect(name, arity, fn, env_name)
   assert(type(name) == "string" and type(arity) == "number" and type(fn) == "function")
   env_name = env_name or ("LUA_" .. name:gsub("[^%w]", "_"):upper())
-  assert(name:match("^lua%.") and arity >= 0 and arity % 1 == 0, "invalid direct primitive")
+  assert((name:match("^lua%.") or name:match("^shen%.lua%."))
+    and arity >= 0 and arity % 1 == 0, "invalid direct primitive")
   assert(not F[name] and not C.DIRECT[name], "direct primitive already registered")
-  assert(env_name:match("^LUA_") and not (P.ENV and P.ENV[env_name]),
+  local prior_name = C.DIRECT_ENV[env_name]
+  local same_helper = prior_name and F[prior_name] == fn
+  assert(env_name:match("^LUA_") and (not (P.ENV and P.ENV[env_name]) or same_helper),
     "direct helper must use an unused LUA_ environment key")
   C.register_direct(name, env_name, arity)
   defprim(name, arity, fn)
@@ -2633,6 +2636,12 @@ function P.install_native_stdlib()
   P.defdirect("lua.dict-put", 4, put, "LUA_DICT_PUT")
   P.defdirect("lua.dict-unput", 3, unput, "LUA_DICT_UNPUT")
   P.defdirect("lua.dict-arity", 1, arity, "LUA_DICT_ARITY")
+  -- shen-compose qualifies host calls while lowering a layer. Keep the
+  -- qualified spelling as an alias to the same direct helpers.
+  P.defdirect("shen.lua.dict-get", 3, get, "LUA_DICT_GET")
+  P.defdirect("shen.lua.dict-put", 4, put, "LUA_DICT_PUT")
+  P.defdirect("shen.lua.dict-unput", 3, unput, "LUA_DICT_UNPUT")
+  P.defdirect("shen.lua.dict-arity", 1, arity, "LUA_DICT_ARITY")
   install("vector?", vector_q, 1)
   install("<-vector", vref, 2)
   install("vector->", vset, 3)

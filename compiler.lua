@@ -46,7 +46,9 @@ function C.register_direct(name, env_name, arity)
   assert(env_name:match("^[A-Za-z_][A-Za-z0-9_]*$") and not LUA_KEYWORDS[env_name],
     "direct helper must be a non-keyword Lua identifier")
   local prior = C.DIRECT_ENV[env_name]
-  assert(not prior or prior == name, "direct helper name collision: " .. env_name)
+  local prior_direct = prior and C.DIRECT[prior]
+  assert(not prior or prior == name or (prior_direct and prior_direct.env == env_name
+    and prior_direct.arity == arity), "direct helper name collision: " .. env_name)
   local old = C.DIRECT[name]
   assert(not old or old.env == env_name,
     "direct primitive cannot be rebound to another helper: " .. name)
