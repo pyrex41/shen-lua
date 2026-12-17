@@ -143,8 +143,13 @@ def shen_file(suite, impl, path, cwd, extra=None, digest=False):
     if os.environ.get("PERF_TRACE_ONLY") != "1":
         rec(suite, impl, "process CPU (user+sys)", cpu)
     if digest:
-        rec(suite, impl, "stdout md5", hashlib.md5(p.stdout.encode()).hexdigest()[:10], text=True,
-            allpass=("ALL PASS" in p.stdout))
+        if "ALL PASS" not in p.stdout:
+            raise RuntimeError(f"{suite} did not report ALL PASS on {impl}")
+        value = hashlib.sha256(p.stdout.encode()).hexdigest()
+        if any(row["suite"] == suite and row["key"] == "stdout sha256" and
+               row["val"] != value for row in RUN_ROWS):
+            raise RuntimeError(f"{suite} output mismatch on {impl}")
+        rec(suite, impl, "stdout sha256", value, text=True, allpass=True)
 def cmd(suite, impl, key, argv, cwd, extra=None, parse=None):
     t0 = time.time(); r0 = os.times()
     p = run_checked(trace_argv(argv), cwd=cwd, env=env(impl, extra), capture_output=True, text=True)
