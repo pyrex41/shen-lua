@@ -11,7 +11,8 @@
                             (simple-error (cn "type error: "
                                               (shen.app Form
                                                 (cn " is not of type "
-                                                  (shen.app Type "\n" shen.r))
+                                                  (shen.app Type "
+" shen.r))
                                                 shen.r)))
                             (eval-kl Form)))))
 

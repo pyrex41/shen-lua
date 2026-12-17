@@ -29,11 +29,12 @@ assert(hook_ok, "hook-enabled checked typecheck failed: " .. R.to_str(hook_err))
 assert(native.dispatch_counts.hook > hook_before,
        "hook-enabled check bypassed KL dispatch")
 
+local before_input = native.dispatch_counts.native
 local stream = P.F["open"]("test/fixtures/compose-input.shen", R.intern("in"))
 local value = P.F["shen.input-h+"](R.intern("number"), stream)
 P.F["close"](stream)
 assert(value == 7, "input-h+ did not evaluate its checked form")
 
-local after_input = native.dispatch_counts.native + native.dispatch_counts.hook
-assert(after_input > after_work, "input-h+ bypassed the live typecheck boundary")
+local after_input = native.dispatch_counts.native
+assert(after_input > before_input, "input-h+ bypassed the live typecheck boundary")
 print("compose typecheck: work-through/input-h+ routed through checked-typecheck")
