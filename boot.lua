@@ -500,6 +500,9 @@ end
 
 -- Native overrides, installed after the compiled KL defuns are all in F.
 local function install_native_overrides()
+  -- The self-host parity gate can disable all Lua replacements so that
+  -- compiler output is attributable to the kernel and compiler alone.
+  if os.getenv("SHEN_NATIVE_OVERRIDES") == "off" then return end
   -- shen.lambda-entry without a KL->Lua compile per entry: every
   -- update-lambda-table (each `define`, and the 326 stdlib arities that
   -- (stlib.initialise-arities) registers at boot) builds one.

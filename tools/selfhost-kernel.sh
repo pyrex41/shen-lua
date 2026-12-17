@@ -35,7 +35,7 @@ mkdir "$stage/klambda"
 run_shen() {
     # Disable native KL emission while making the host compiler's output
     # portable. This is the mode used by the self-host parity gate.
-    (cd "$stage" && SHEN_PROLOG_NATIVE=off SHEN_TYPECHECK_NATIVE=off \
+    (cd "$stage" && SHEN_NATIVE_OVERRIDES=off SHEN_PROLOG_NATIVE=off SHEN_TYPECHECK_NATIVE=off \
         "$repo_root/bin/shen" --hush-load -e "$1")
 }
 
