@@ -6,13 +6,21 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 host="$root/tools/run-compose.sh"
 mkdir "$tmp/out"
+mkdir "$tmp/layers"
+# Compose the source-location layer here. Dictionary wrappers have their own
+# manifest and two compose roots below, so the normal generated output remains
+# independent of the opt-in family.
+cp "$root/port/kernel/manifest.shen" "$tmp/layers/manifest.shen"
+cp "$root/port/kernel/locations.shen" "$tmp/layers/"
 compose() {
   "$host" shen-compose --source "$src" --file load.shen \
-    --layer "$root/port/kernel" --output "$tmp/out" --only-changed --reindent "$@"
+    --layer "$tmp/layers" --output "$tmp/out" --only-changed --reindent "$@"
 }
 if [ "$1" = review ]; then
   src=$3
   compose --review-against "$2"
+  "$host" shen-compose --source "$src" --file sys.shen --file declarations.shen \
+    --layer "$root/port/kernel/dictionaries" --only-changed --reindent --review-against "$2"
   exit
 fi
 SHEN_KERNEL=43.9 SHEN_KERNEL_CACHE="$tmp" sh tools/kernel-deps.sh
@@ -28,10 +36,28 @@ mv "$tmp/overrides.kl" "$tmp/lua.kl"
 if [ "$1" = check ]; then
   (cd "$tmp" && "$host" shen-jit script "$root/tools/lower.shen")
   cmp "$tmp/lua.kl" "$tmp/overrides.kl"
+fi
+
+mkdir "$tmp/dict-out"
+compose_dict() {
+  "$host" shen-compose --source "$src" --file sys.shen --file declarations.shen \
+    --layer "$root/port/kernel/dictionaries" --output "$tmp/dict-out" --only-changed --reindent "$@"
+}
+compose_dict
+compose_dict --check
+cat "$tmp/dict-out/sys.shen" "$tmp/dict-out/declarations.shen" > "$tmp/overrides.shen"
+(cd "$tmp" && SHEN_KERNEL=43.9 SHEN_KL_DIR="$root/klambda/43.9" \
+ SHEN_FASL=off SHEN_PROLOG_NATIVE=off "$root/bin/shen" "$root/tools/lower.shen")
+mv "$tmp/overrides.kl" "$tmp/dictionaries.kl"
+if [ "$1" = check ]; then
   cmp "$tmp/lua.kl" klambda-port/overrides.kl
+  cmp "$tmp/dictionaries.kl" klambda-port/dictionaries.kl
+  (cd "$tmp" && "$host" shen-jit script "$root/tools/lower.shen")
+  cmp "$tmp/dictionaries.kl" "$tmp/overrides.kl"
   (cd klambda-port && shasum -a 256 -c generated.sha256)
 else
   mkdir -p klambda-port
   cp "$tmp/lua.kl" klambda-port/overrides.kl
-  (cd klambda-port && shasum -a 256 overrides.kl > generated.sha256)
+  cp "$tmp/dictionaries.kl" klambda-port/dictionaries.kl
+  (cd klambda-port && shasum -a 256 overrides.kl dictionaries.kl > generated.sha256)
 fi

@@ -1,0 +1,7 @@
+(defun put (V1 V2 V3 V4) (lua.dict-put V1 V2 V3 V4))
+
+(defun unput (V1 V2 V3) (lua.dict-unput V1 V2 V3))
+
+(defun get (V1 V2 V3) (lua.dict-get V1 V2 V3))
+
+(defun arity (V1) (lua.dict-arity V1))
