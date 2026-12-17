@@ -3,3 +3,8 @@ run time: " (cn (str W8) " secs
 ")) (stoutput)) W6))))) (let W10 (if W3 (pr (cn "
 typechecked in " (shen.app (inferences) " inferences
 " shen.a)) (stoutput)) shen.skip) loaded))))))
+
+(defun shen.work-through (V3) (cond ((= () V3) ()) ((and (cons? V3) (and (cons? (tl V3)) (and (cons? (tl (tl V3))) (= (hd (tl V3)) (intern ":"))))) (let W4 (lua.checked-typecheck (hd V3) (hd (tl (tl V3)))) (if (= W4 false) (shen.type-error) (let W5 (eval-kl (shen.shen->kl (hd V3))) (let W6 (pr (shen.app W5 (cn " : " (shen.app (shen.pretty-type W4) "
+" shen.r)) shen.s) (stoutput)) (shen.work-through (tl (tl (tl V3))))))))) ((cons? V3) (shen.work-through (cons (hd V3) (cons (intern ":") (cons A (tl V3)))))) (true (simple-error "implementation error in shen.work-through"))))
+
+(defun shen.input-h+ (V1 V2) (let W3 (shen.monotype V1) (let W4 (read V2) (if (= false (lua.checked-typecheck W4 V1)) (simple-error (cn "type error: " (shen.app W4 (cn " is not of type " (shen.app V1 "\n" shen.r)) shen.r))) (eval-kl W4)))))

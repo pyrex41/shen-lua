@@ -15,3 +15,19 @@
                    Load  (time (load-help TC? (read-file File)))
                    Infs  (if TC? (output "~%typechecked in ~A inferences~%" (inferences)) skip)
                    loaded))))
+
+\\ Route typed work-through through the single live typecheck boundary. The
+\\ Lua primitive resolves F[shen.typecheck] at call time, preserving native,
+\\ hook-routed KL, and custom-kernel dispatch semantics.
+(override work-through)
+(define work-through
+  [] -> []
+  [Form Colon Type | More] ->
+    (let Inferred (lua.checked-typecheck Form Type)
+      (if (= Inferred false)
+          (type-error)
+          (let Value (eval-kl (shen->kl Form))
+            (let _ (output "~S : ~R~%" Value (pretty-type Inferred))
+              (work-through More))))) where (= Colon (intern ":"))
+  [Form | More] -> (work-through [Form (intern ":") (protect A) | More])
+  _ -> (simple-error "implementation error in shen.work-through"))

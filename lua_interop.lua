@@ -498,6 +498,16 @@ function M.install(prims)
   -- setmetatable({}, {}) from Lua) for a table you mean to keep and mutate.
   reg("lua.table-new", 0, function() return box({}) end)
 
+  -- Compose loading/typechecking layers use this single boundary instead of
+  -- copying the typechecker. Resolve the live entry at call time so native,
+  -- hook-routed KL, and custom-kernel implementations retain their normal
+  -- dispatch semantics.
+  reg("lua.checked-typecheck", 2, function(expr, ty)
+    local typecheck = F["shen.typecheck"]
+    if not typecheck then ERR("lua.checked-typecheck: shen.typecheck unavailable") end
+    return typecheck(expr, ty)
+  end)
+
   -- Compose-layer bridge used by the source-location override. The second
   -- argument is a one-argument Shen thunk so the source marker surrounds the
   -- entire load transaction, including failures and nested loads.
