@@ -19,6 +19,25 @@ os.makedirs(B, exist_ok=True)
 TLA_DIR = os.environ.get("TLA_DIR", "")
 URDR_DIR = os.environ.get("URDR_DIR", "")
 RUN_ROWS = []
+TRACE_STATS = {"base": {"traces": 0, "aborts": 0, "flushes": 0},
+               "new": {"traces": 0, "aborts": 0, "flushes": 0}}
+
+def trace_argv(argv):
+    if os.environ.get("PERF_TRACE") != "1":
+        return argv
+    if not argv:
+        return argv
+    if os.path.basename(argv[0]) == "luajit":
+        return [argv[0], "-jv"] + argv[1:]
+    if os.path.basename(argv[0]) == "shen":
+        return ["luajit", "-jv"] + argv
+    return argv
+
+def record_trace(impl, output):
+    stats = TRACE_STATS[impl]
+    stats["traces"] += len(re.findall(r"^\[TRACE\s+\d+\s+", output, re.M))
+    stats["aborts"] += len(re.findall(r"\babort\b", output, re.I))
+    stats["flushes"] += len(re.findall(r"\bflush(?:ed|es)?\b", output, re.I))
 
 def repo_meta(root):
     """Return stable provenance for one side of an A/B run."""
@@ -71,32 +90,35 @@ def write_history(series):
             "implementation": impl,
             "provenance": meta,
             "samples": [r for r in RUN_ROWS if r["impl"] == impl],
-            "trace_stats": None,
-            "trace_stats_note": "Run with luajit -jv or -jdump separately; raw output is retained in OUT.",
+            "trace_stats": TRACE_STATS[impl] if os.environ.get("PERF_TRACE") == "1" else None,
+            "trace_stats_note": "Counts come from luajit -jv output when PERF_TRACE=1; raw output is retained in OUT.",
         }
         with open(out, "w") as f:
             json.dump(payload, f, indent=2, sort_keys=True)
             f.write("\n")
 def shen_file(suite, impl, path, cwd, extra=None, digest=False):
     t0 = time.time(); r0 = os.times()
-    p = subprocess.run([f"{ROOTS[impl]}/bin/shen", "--hush-load", path], cwd=cwd, env=env(impl, extra),
+    argv = trace_argv([f"{ROOTS[impl]}/bin/shen", "--hush-load", path])
+    p = subprocess.run(argv, cwd=cwd, env=env(impl, extra),
                        capture_output=True, text=True)
     r1 = os.times(); wall = time.time() - t0
     cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
     for line in p.stdout.splitlines():
         m = re.match(r"^([^:|]+): ([0-9.eE-]+)", line)
         if m: rec(suite, impl, m.group(1).strip(), float(m.group(2)))
+    record_trace(impl, p.stdout + p.stderr)
     rec(suite, impl, "process CPU (user+sys)", cpu)
     if digest:
         rec(suite, impl, "stdout md5", hashlib.md5(p.stdout.encode()).hexdigest()[:10], text=True,
             allpass=("ALL PASS" in p.stdout))
 def cmd(suite, impl, key, argv, cwd, extra=None, parse=None):
     t0 = time.time(); r0 = os.times()
-    p = subprocess.run(argv, cwd=cwd, env=env(impl, extra), capture_output=True, text=True)
+    p = subprocess.run(trace_argv(argv), cwd=cwd, env=env(impl, extra), capture_output=True, text=True)
     r1 = os.times()
     cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
     rec(suite, impl, key + " wall", time.time() - t0); rec(suite, impl, key + " CPU", cpu)
     if parse: parse(p.stdout + p.stderr)
+    record_trace(impl, p.stdout + p.stderr)
     return p
 if __name__ == "__main__":
     which = sys.argv[1]; n = int(sys.argv[2])
