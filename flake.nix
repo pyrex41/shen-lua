@@ -11,7 +11,7 @@
       packages = eachSystem (_system: pkgs: rec {
         shen-lua = pkgs.stdenvNoCC.mkDerivation {
           pname = "shen-lua";
-          version = "0.15.3";
+          version = "0.15.4";
           src = self;
 
           nativeBuildInputs = [ pkgs.makeWrapper ];

@@ -85,3 +85,34 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y luajit
       - run: make check-generated
+
+  performance-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tizoc/shen-jit
+          ref: 13c5eca21ee29ffe6ce2c75edf09e4a0cf5ba6ae
+          path: upstream-jit
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Verify prepared images and experimental dispatch
+        run: |
+          uname -m
+          scripts/check-prepared-image.sh
+          SHEN_FIXED_THAW=1 luajit bench/thaw_compare.lua
+          SHEN_FIXED_THAW=1 luajit -joff bench/thaw_compare.lua
+          python3 bench/prepared_startup.py
+      - name: Verify pinned Steamroller proofs
+        run: |
+          curl --retry 3 -fsSL https://github.com/Shen-Language/shen-sources/releases/download/shen-43.9/ShenOSKernel-43.9.tar.gz -o kernel.tar.gz
+          echo 'c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d  kernel.tar.gz' | sha256sum -c -
+          mkdir -p upstream-jit/.deps/kernel
+          tar xzf kernel.tar.gz -C upstream-jit/.deps/kernel --strip-components=1 ShenOSKernel-43.9/lib/thorn
+          SHEN_THORN_ROOT=upstream-jit python3 bench/thorn/compare.py
