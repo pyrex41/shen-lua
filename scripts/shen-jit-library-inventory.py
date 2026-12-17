@@ -17,7 +17,7 @@ from pathlib import PurePosixPath
 MODULE_RE = re.compile(r"\(name\s+([^\s)]+)")
 REQ_RE = re.compile(r"\(requires\s+([^)]*)\)", re.S)
 SOURCE_RE = re.compile(r'"([^"]+\.shen)"')
-PRIM_RE = re.compile(r"(?:shen-jit|lua)\.([A-Za-z0-9?_-]+)")
+PRIM_RE = re.compile(r"(?:shen-jit|lua)\.([^\s()\[\]]+)")
 
 
 def git(repo: str, *args: str) -> str:
@@ -50,14 +50,18 @@ def main() -> None:
 
     # Collect source text and primitive uses per module. Typed and untyped files
     # are both included because users can select either loading mode.
+    missing = []
     for name, mod in modules.items():
         chunks = []
         for source in mod["sources"]:
             try:
                 chunks.append(file_at(ns.repo, rev, str(PurePosixPath(mod["path"]).parent / source)))
             except subprocess.CalledProcessError:
-                pass
+                missing.append(f"{name}: {source}")
         mod["primitives"] = sorted(set(PRIM_RE.findall("\n".join(chunks))))
+
+    if missing:
+        raise SystemExit("missing source files at pinned revision:\n" + "\n".join(missing))
 
     roots = ["numbers", "buffer", "bytes", "native", "word", "words", "option", "result",
              "type-errors", "markdown", "prop", "regex", "io", "grammar", "json", "egraph",
