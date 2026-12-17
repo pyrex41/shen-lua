@@ -1,1 +1,1 @@
-(features "lambda-entry")
+(features "declarations")

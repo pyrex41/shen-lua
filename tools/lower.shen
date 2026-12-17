@@ -1,5 +1,5 @@
 \\ The host resolves package identifiers while reading the layer.
-(map (fn systemf) [lua.with-source lua.dict-get lua.dict-put lua.dict-unput lua.dict-arity])
+(map (fn systemf) [lua.lambda-entry lua.with-source lua.dict-get lua.dict-put lua.dict-unput lua.dict-arity])
 (put lua.with-source arity 2)
 (set *maximum-print-sequence-size* 100000)
 
