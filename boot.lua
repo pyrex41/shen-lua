@@ -1242,7 +1242,7 @@ local function install_fasl()
   --                       *datatypes*, process-synonyms' *synonyms*, ...)
   local function wrap_recorded(fname, mk)
     local orig = F[fname]
-    F[fname] = function(...)
+    local wrapped = function(...)
       local rec = FASL_STACK[#FASL_STACK]
       if rec and not rec.in_chunk then
         local r = mk(rec, ...)
@@ -1258,6 +1258,7 @@ local function install_fasl()
       end
       return orig(...)
     end
+    P.register_native_override(fname, wrapped, P.FA[orig], orig)
   end
 
   wrap_recorded("declare", function(rec, name, typ)
@@ -1415,7 +1416,7 @@ local function install_fasl()
       return res
     end
     local orig_pr = F["pr"]
-    F["pr"] = function(s, st)
+    local wrapped_pr = function(s, st)
       local rec = P.FASL_REC
       if rec and rec.echoing and not rec.in_chunk
          and type(s) == "string" and st == P.GLOBALS["*stoutput*"] then
@@ -1424,6 +1425,7 @@ local function install_fasl()
       end
       return orig_pr(s, st)
     end
+    P.register_native_override("pr", wrapped_pr, 2)
   end
 
   -- A nested load's records go to the INNER recording, so an enclosing one
