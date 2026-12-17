@@ -47,5 +47,32 @@ expect("POST not an object",    400, "POST", "/api/messages",
        { "not", "an", "object" })
 expect("unknown route -> 404",  404, "GET",  "/api/nope")
 
+-- Exercise both the raw request and post-JSON boundaries.
+local saved = ngx
+local before = #rows
+for _, bad in ipairs({"\255", "\237\160\128", "\192\128", "\240\144\128"}) do
+  local function rejects(path, data)
+    local status, body = app.dispatch("POST", path, data)
+    assert(status == 400 and body.errors[1] == "invalid UTF-8")
+  end
+  rejects("/" .. bad, {})
+  rejects("/api/messages", { nested = { { [bad] = true } } })
+  rejects("/api/messages", { nested = { bad } })
+  local response
+  ngx = { var = { uri = "/api/messages" }, header = {},
+    say = function(text) response = text end,
+    req = { get_method = function() return "POST" end, read_body = function() end,
+            get_body_data = function() return '{"name":"ada","message":"' .. bad .. '"}' end } }
+  app.handle()
+  assert(ngx.status == 400 and response:find("invalid UTF-8", 1, true))
+end
+ngx.req.get_body_data = function() return nil end
+ngx.req.get_body_file = function() return "/unused" end
+app.handle()
+assert(ngx.status == 413)
+ngx = saved
+assert(#rows == before)
+expect("valid Unicode", 201, "POST", "/api/messages", { name = "ada", message = "café 😀" })
+
 if fail == 0 then print("\nOK — all cases passed")
 else print(("\n%d case(s) FAILED"):format(fail)); os.exit(1) end

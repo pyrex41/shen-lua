@@ -19,7 +19,7 @@ examples/openresty/
                   loaded by the server AND shaken into the browser build
   app.shen        the router — dispatch + storage orchestration (untyped shell)
   app.lua         the glue — boots Shen, marshals JSON <-> Shen, the handler
-  nginx.conf      OpenResty config: boot once per worker, serve rules.shen
+  nginx.conf      OpenResty config: boot before fork, serve rules.shen
   public/         the front end (imports the shaken validator module)
   public/vendor/shen-rules.client.js  the shaken+compiled client validator
                   (~140 KB, generated from rules.shen — see "Front end" below)
@@ -95,12 +95,26 @@ posting; the server re-runs rules.shen as the authoritative check. One source,
 both ends.
 ```
 
-### Boot once per worker — the one rule that matters
+### Boot before workers fork
 
-Booting the Shen kernel (and typechecking `rules.shen`) costs real time —
-tens of ms warm from the bytecode cache, ~1 s cold. `nginx.conf` does it in
-`init_worker_by_lua`, so it happens **once per worker, never per request**. A
-warm worker handles requests with no per-call boot cost.
+`init_by_lua` loads the typed application before OpenResty installs the
+worker coroutine context. Workers inherit that image and attach their store
+in `init_worker_by_lua`. This keeps typed loading off the request path.
+Request handling validates raw JSON, decoded keys and values, and the URI
+before calling Shen. File-backed request bodies receive HTTP 413.
+
+### Verify the application cache in CI
+
+Run `examples/openresty/scripts/check-cache.sh /path/to/new-cache` with
+OpenResty and curl in a clean build at the deployment path. The check uses
+an isolated kernel cache and an empty application cache, starts two servers
+in sequence on a private Unix socket, verifies HTTP behavior and requires
+cold misses and warm hits for both files. Omit the argument for a smoke test.
+
+Warm FASL loads skip typechecking. Ship only the output from a successful
+trusted build paired with the same source, paths, runtime and architecture.
+Mount it read-only and set `SHEN_FASL_DIR` to that directory before starting
+OpenResty. Never seed it from a workstation. Rebuild when inputs change.
 
 ### Typed core, untyped shell
 
@@ -138,8 +152,8 @@ marshaling rules. (The browser does the same marshaling in JS — see
   `lua_shared_dict`, Redis, or a DB for shared state (storage here is a shared
   dict, so it's visible to every worker).
 - **The bytecode cache** (`.shen-kernel-cache.<build>.bin`, one per exact
-  LuaJIT build) is written in the worker's cwd (the nginx prefix) on first
-  boot; it's gitignored.
+  LuaJIT build) is separate from the application FASLs. Set
+  `SHEN_KERNEL_CACHE` to select a specific file.
 
 ## The front end: Shen in the browser, tree-shaken
 

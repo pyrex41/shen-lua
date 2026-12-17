@@ -1,13 +1,13 @@
 -- examples/openresty/app.lua — the glue between OpenResty and shen-lua.
 --
--- Loaded once per nginx worker (from init_worker_by_lua in nginx.conf): it
+-- Loaded before workers fork (from init_by_lua in nginx.conf): it
 -- boots the Shen kernel, registers the typed Lua bridges, loads the typed
 -- core (validate.shen) and the router (app.shen), and exposes M.handle() as
 -- the content handler. Per request it marshals nginx data into Shen, calls
 -- (route Method Path Body), and turns the [Status BodyVal] result into JSON.
 --
 -- The expensive work (kernel boot ~ tens of ms warm, ~1 s cold) happens at
--- module-load time, i.e. ONCE per worker — never per request. This is the
+-- module-load time, i.e. ONCE before fork — never per request. This is the
 -- single most important rule for running shen-lua under nginx.
 
 -- Resolve this file's own directory so the .shen loads are absolute and don't
@@ -104,8 +104,25 @@ local function from_val(v)
 end
 
 -- ---- the request handler ----------------------------------------------------
+-- Validate decoded strings too, including object keys and JSON escapes.
+local function valid_text(v)
+  if type(v) == "string" then return shen.valid_utf8(v) end
+  if type(v) == "table" then
+    for k, item in pairs(v) do
+      if not valid_text(k) or not valid_text(item) then return false end
+    end
+  end
+  return true
+end
+
+local function bad_text()
+  return 400, { errors = { "invalid UTF-8" } }
+end
+
 -- Pure given (method, path, decoded-body); shared with selftest.lua.
 local function dispatch(method, path, decoded_body)
+  if not shen.valid_utf8(method) or not shen.valid_utf8(path) or
+     not valid_text(decoded_body) then return bad_text() end
   local body = decoded_body and to_val(decoded_body) or nil
   local resp = route(method, path, body)           -- { Status, BodyVal }
   return resp[1], from_val(resp[2])
@@ -122,8 +139,21 @@ function M.handle()
   if method == "POST" or method == "PUT" then
     ngx.req.read_body()
     local raw = ngx.req.get_body_data()
+    if not raw and ngx.req.get_body_file() then
+      -- A buffered file would bypass both validation and JSON decoding.
+      ngx.status = 413
+      ngx.header.content_type = "application/json"
+      return ngx.say(cjson.encode({ errors = { "request body too large" } }))
+    end
     if raw and raw ~= "" then
-      local d, err = cjson.decode(raw)
+      if not shen.valid_utf8(raw) then
+        local status, body = bad_text()
+        ngx.status = status
+        ngx.header.content_type = "application/json"
+        return ngx.say(cjson.encode(body))
+      end
+      local ok, d, err = pcall(cjson.decode, raw)
+      if not ok then d, err = nil, "decode failed" end
       if d == nil then
         ngx.status = 400
         ngx.header.content_type = "application/json"

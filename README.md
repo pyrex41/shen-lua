@@ -55,7 +55,14 @@ UTF-8, so `"Zürich"` reads as six characters and prints back unchanged. `pr`
 writes UTF-8. `read-byte`, `write-byte`, and `read-file-as-bytelist` stay raw
 byte operations. ASCII text stays on a byte-indexed fast path.
 
-Invalid UTF-8 never raises an error and never loses data. Each byte that does
+For untrusted text, call `local ok, offset = shen.valid_utf8(s)` **before**
+passing it to Shen. Reject a false result. For malformed strings, `offset`
+is the one-based byte position where the first invalid sequence starts.
+Validate raw input and decoded strings (including JSON keys) separately.
+A Shen character loop cannot distinguish a lone byte from its corresponding
+Unicode character using `string->n` alone.
+
+Inside Shen, invalid UTF-8 never raises an error and never loses data. Each byte that does
 not start a well-formed sequence counts as one character on its own: a stray
 continuation byte, a 0xC0/0xC1/0xF5–0xFF lead byte, a truncated, overlong, or
 surrogate sequence, or a value above U+10FFFF. `pos`, `tlstr`, and `explode`
