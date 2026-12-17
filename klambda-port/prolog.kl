@@ -1,0 +1,21 @@
+(defun shen.pvar? (V1) (lua.prolog-pvar? V1))
+
+(defun shen.lazyderef (V1 V2) (lua.prolog-lazyderef V1 V2))
+
+(defun shen.deref (V1 V2) (lua.prolog-deref V1 V2))
+
+(defun shen.bind! (V1 V2 V3 V4) (lua.prolog-bind! V1 V2 V3 V4))
+
+(defun shen.bindv (V1 V2 V3) (lua.prolog-bindv V1 V2 V3))
+
+(defun shen.unwind (V1 V2 V3) (lua.prolog-unwind V1 V2 V3))
+
+(defun shen.gc (V1 V2) (lua.prolog-gc V1 V2))
+
+(defun shen.newpv (V1) (lua.prolog-newpv V1))
+
+(defun shen.lzy=! (V1 V2 V3 V4) (lua.prolog-lzy=! V1 V2 V3 V4))
+
+(defun shen.lzy= (V1 V2 V3 V4) (lua.prolog-lzy= V1 V2 V3 V4))
+
+(defun shen.occurs-check? (V1 V2) (lua.prolog-occurs-check? V1 V2))
