@@ -55,6 +55,9 @@ for file in pairs(files) do
   defs[file] = f and TN.defuns_of(f:read("*a")) or {}
   if f then f:close() end
 end
+local ordered_files = {}
+for file in pairs(defs) do ordered_files[#ordered_files + 1] = file end
+table.sort(ordered_files)
 
 local names = {}
 local EXCLUDED = {
@@ -71,7 +74,8 @@ for name, e in pairs(P.NATIVE_OVERRIDES or {}) do
   local file = SOURCE[name]
   local actual = file and TN.fingerprint_in(defs[file], name) or "absent"
   if actual == "absent" then
-    for candidate, candidate_defs in pairs(defs) do
+    for _, candidate in ipairs(ordered_files) do
+      local candidate_defs = defs[candidate]
       if TN.fingerprint_in(candidate_defs, name) ~= "absent" then
         file, actual = candidate, TN.fingerprint_in(candidate_defs, name)
         break
