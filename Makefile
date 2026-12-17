@@ -46,3 +46,11 @@ test-all: test certify
 # message (exit 0) if luacov is not installed, so it never breaks a plain build.
 coverage:
 	@sh scripts/coverage.sh
+
+# Build both artifacts from a verified release, with empty output directories.
+.PHONY: selfhost
+selfhost:
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	SHEN_KERNEL=43.9 SHEN_KERNEL_CACHE="$$tmp" sh tools/kernel-deps.sh; \
+	tar -xzf "$$tmp/ShenOSKernel-43.9.tar.gz" -C "$$tmp"; \
+	sh tools/selfhost-kernel.sh "$$tmp/ShenOSKernel-43.9" klambda/43.9
