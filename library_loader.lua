@@ -13,7 +13,8 @@ local function array(value)
 end
 
 local function identifier(s)
-  assert(type(s) == "string" and s:match("^[%w_%-]+$"), "invalid module identifier")
+  assert(type(s) == "string" and s:match("^[%w_/%-]+$") and not s:match("^/")
+    and not s:match("/$") and not s:find("//", 1, true), "invalid module identifier")
   return s
 end
 
@@ -78,7 +79,7 @@ function M.read(root, name)
   local path = root .. "/" .. identifier(name) .. ".shenmod"
   local d = M.parse(read_file(path))
   assert(d.name == name, "mismatched module name")
-  d.root, d.path = root, path
+  d.root, d.path = assert(path:match("^(.*)/[^/]+$")), path
   return d
 end
 

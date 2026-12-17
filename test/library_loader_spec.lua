@@ -19,4 +19,10 @@ assert(#modules == 18 and modes[root.."/regex/run.shen"] and modes[root.."/regex
 assert(not pcall(loader.read, root, "../option"))
 assert(not pcall(loader.parse, "(shen.module (version 1) (name a) (name b))"))
 print("library loader: all 18 module descriptors and source paths verified")
+
+local nested = require("library_loader").read("vendor/shen-jit-v0.20", "egraph/smt")
+assert(nested.root == "vendor/shen-jit-v0.20/egraph" and nested.sources[1].path == "smt.shen")
+for _, bad in ipairs({"/root", "a//b", "a/", "../b"}) do
+  assert(not pcall(require("library_loader").read, "vendor/shen-jit-v0.20", bad))
+end
 return true
