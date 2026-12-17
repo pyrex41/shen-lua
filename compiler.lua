@@ -3137,6 +3137,20 @@ function C.prescan(forms)
   end
 end
 
+-- Diagnostic builds give each surviving compound form its own start line.
+-- Apply at the emission boundary, never by rewriting generated Lua (which
+-- would also rewrite quoted Shen data). Keep the normal compiler unwrapped.
+C.JIT_LINES = os.getenv("SHEN_JIT_LINES") == "1"
+if C.JIT_LINES then
+  local function lined(emit)
+    return function(form, env)
+      if not is_cons(form) then return emit(form, env) end
+      return "\n" .. emit(form, env)
+    end
+  end
+  cexpr, ctail = lined(cexpr), lined(ctail)
+end
+
 -- expose expression compiler + a returning-chunk helper for eval
 C.cexpr = cexpr
 C.ctail = ctail
