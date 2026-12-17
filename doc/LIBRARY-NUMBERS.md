@@ -25,3 +25,12 @@ JSON decimal conversion and codec span checks. They do not implement
 distinct integer-valued floats or a complete Shen/JIT numeric model.
 The Python oracle checks arithmetic only. It does not qualify Shen/JIT
 semantics, hashing or all client libraries.
+
+## Grammar compatibility
+
+The loader substitutes a fresh gensym prefix at one checked site in
+grammar.skip-bytes. On 43.9 the original protected N captured the skip
+expression, passing a list to gensym. Upstream files remain unchanged.
+Sealing is enforced for live eval-kl definitions. Unsealing a name permits
+module retries. Previously compiled callers remain late-bound in Lua.
+Upstream sealed call slots, image restoration and FASL replay are unverified.

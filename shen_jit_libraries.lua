@@ -62,6 +62,13 @@ local function load(names)
       local name = module.name
       if not seen_sources[path] then
         shen.eval(checked and "(tc +)" or "(tc -)")
+        -- 43.9 captures the rule parameter N inside (protect N) here.
+        -- Use a fresh gensym prefix so the skip expression remains data.
+        if name == "grammar" and path:match("/grammar%.shen$") then
+          local n
+          source, n = source:gsub("Count %(gensym %(protect N%)%)", "Count (gensym (protect SkipCount))")
+          assert(n == 1, "grammar skip-bytes source changed")
+        end
         local function evaluate_source()
           if name == "bytes" then
             -- Keep every ordinary Shen definition. Only nested define-native
