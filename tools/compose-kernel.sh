@@ -52,14 +52,11 @@ compose_prolog --check
 cat "$tmp/prolog-out/prolog.shen" > "$tmp/overrides.shen"
 (cd "$tmp" && SHEN_KERNEL=43.9 SHEN_KL_DIR="$root/klambda/43.9" \
  SHEN_FASL=off SHEN_PROLOG_NATIVE=off "$root/bin/shen" "$root/tools/lower.shen")
-# shen-compose qualifies an unknown dotted helper inside package `shen`; the
-# runtime direct registrations intentionally use the public lua.* namespace.
-sed 's/(shen\.lua\.prolog-/(lua.prolog-/g' "$tmp/overrides.kl" > "$tmp/prolog.kl"
+mv "$tmp/overrides.kl" "$tmp/prolog.kl"
 if [ "$1" = check ]; then
   cmp "$tmp/prolog.kl" klambda-port/prolog.kl
   (cd "$tmp" && "$host" shen-jit script "$root/tools/lower.shen")
-  sed 's/(shen\.lua\.prolog-/(lua.prolog-/g' "$tmp/overrides.kl" > "$tmp/prolog-jit.kl"
-  cmp "$tmp/prolog.kl" "$tmp/prolog-jit.kl"
+  cmp "$tmp/prolog.kl" "$tmp/overrides.kl"
 else
   cp "$tmp/prolog.kl" klambda-port/prolog.kl
   (cd klambda-port && shasum -a 256 prolog.kl >> generated.sha256)
