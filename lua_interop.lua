@@ -1,7 +1,6 @@
 -- lua_interop.lua : first-class Lua <-> Shen interop.
 --
--- Installed from boot.lua at the END of load_kernel (after the native
--- overrides and after install_fasl), so the typed bridge's `declare` call
+-- Registered before compiling port layers. The typed bridge's `declare` call
 -- composes with both the engine's signature recorder and the fasl cache's
 -- recording wrapper. All F["declare"] lookups happen at CALL time, never at
 -- install time, for the same reason.

@@ -804,8 +804,8 @@ end
 local function composed_override_path()
   local explicit = os.getenv("SHEN_COMPOSED_OVERRIDES")
   if KERNEL_VERSION ~= "43.9" then return nil end
+  if os.getenv("SHEN_KL_DIR") or P.KERNEL_CACHE_DATA then return nil end
   if explicit and explicit ~= "" then return explicit end
-  if os.getenv("SHEN_KL_DIR") then return nil end
   return KLDIR .. "../../klambda-port/overrides.kl"
 end
 
@@ -1726,9 +1726,6 @@ P.load_kernel = function(verbose)
   load_kernel(verbose)
   install_hush_load()   -- before install_fasl: fasl wrappers stay outermost
   install_fasl()   -- after native overrides so the declare wrapper composes
-  -- Lua<->Shen interop surface (lua_interop.lua). Installed LAST so the
-  -- typed bridge (lua.function) sees the fully composed F["declare"]
-  -- (native-engine signature recording + fasl recording).
 end
 P.initialise = initialise
 

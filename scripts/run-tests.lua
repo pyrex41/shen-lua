@@ -29,7 +29,6 @@ end
 
 -- The specs, sorted so the run order is stable; a spec missing here fails the run.
 local specs = {
-  "test/compose_source_spec.lua",
   "test/accumulator_spec.lua",
   "test/boot_cache_spec.lua",
   "test/calls_spec.lua",
@@ -37,6 +36,7 @@ local specs = {
   "test/cli_spec.lua",
   "test/checked_integer_spec.lua",
   "test/codegen_diff_spec.lua",
+  "test/compose_source_spec.lua",
   "test/contract_spec.lua",
   "test/seg_pool_spec.lua",
   "test/gc_pause_spec.lua",
