@@ -11,6 +11,11 @@ assert(C.u32_set(b, 0, 0x12345678) == b and C.u32(b, 0) == 0x12345678)
 assert(C.s32_set(b, 0, -1) == b and C.s32(b, 0) == -1)
 assert(C.f64_set(C.bytes(8), 0, 1.25) and math.abs(C.f64(C.f64_set(C.bytes(8), 0, 1.25), 0) - 1.25) < 1e-12)
 local cp = C.bytes(4); C.copy_bytes(cp, 0, "wxyz", 1, 3); assert(C.bytes_to_string(cp, 0, 3) == "xyz")
+for text, hex in pairs({ [""] = "ef46db3751d8e999", ["a"] = "d24ec4f1a98c6e5b", ["abc"] = "44bc2cf5ad770999" }) do
+  local out = C.bytes(8); C.xxh64(out, text, 0, #text, 1)
+  local got = ""; for i = 7, 0, -1 do got = got .. string.format("%02x", C.u8(out, i)) end
+  assert(got == hex, text .. " XXH64 mismatch: " .. got)
+end
 assert(C.same(b, b) and not C.same(b, C.bytes(4)))
 local d = { ["x"] = { "x", 42 } }
 assert(C.dict_find(d, "x")[2] == 42)

@@ -162,19 +162,86 @@ function M.dict_find(d, key)
   return d[key]
 end
 
--- XXH64 is exposed as a storage operation.  The pure Lua fallback is stable
--- and suitable for non-cryptographic table keys; LuaJIT users can provide the
--- exact upstream implementation through `M.xxh64_impl`.
+-- Exact XXH64 (seed zero), using a portable pair of unsigned 32-bit words.
+-- Lua 5.1 has no integer type wide enough for this algorithm, so all 64-bit
+-- arithmetic is explicitly reduced modulo 2^64.
+local TWO32 = 4294967296
+local bit_ok, bit = pcall(require, "bit")
+local function bxor(a, b)
+  if bit_ok then return bit.bxor(a, b) % TWO32 end
+  local r, p = 0, 1
+  for _ = 1, 32 do local aa, bb = a % 2, b % 2; if aa ~= bb then r = r + p end; a = (a-aa)/2; b = (b-bb)/2; p = p*2 end
+  return r
+end
+local function band(a, b)
+  if bit_ok then return bit.band(a, b) % TWO32 end
+  local r, p = 0, 1
+  for _ = 1, 32 do local aa, bb = a % 2, b % 2; if aa == 1 and bb == 1 then r = r + p end; a = (a-aa)/2; b = (b-bb)/2; p = p*2 end
+  return r
+end
+local function add64(a,b,c,d)
+  local lo = a + c
+  return lo % TWO32, (b + d + math.floor(lo / TWO32)) % TWO32
+end
+local function mul64(a,b,c,d)
+  local a0,a1,a2,a3 = a%65536, math.floor(a/65536)%65536, b%65536, math.floor(b/65536)%65536
+  local c0,c1,c2,c3 = c%65536, math.floor(c/65536)%65536, d%65536, math.floor(d/65536)%65536
+  local p0=a0*c0
+  local p1=a0*c1+a1*c0+math.floor(p0/65536)
+  local p2=a0*c2+a1*c1+a2*c0+math.floor(p1/65536)
+  local p3=a0*c3+a1*c2+a2*c1+a3*c0+math.floor(p2/65536)
+  return (p0%65536)+(p1%65536)*65536, (p2%65536)+(p3%65536)*65536
+end
+local function rotl(lo,hi,r)
+  r=r%64; if r==0 then return lo,hi end
+  if r<32 then return (lo*2^r + math.floor(hi/2^(32-r)))%TWO32, (hi*2^r + math.floor(lo/2^(32-r)))%TWO32 end
+  r=r-32; return (hi*2^r + math.floor(lo/2^(32-r)))%TWO32, (lo*2^r + math.floor(hi/2^(32-r)))%TWO32
+end
+local function shr(lo,hi,r)
+  if r==0 then return lo,hi end
+  if r<32 then return math.floor(lo/2^r)+math.floor(hi%2^r)*2^(32-r), math.floor(hi/2^r) end
+  return math.floor(hi/2^(r-32)), 0
+end
+local function xor64(a,b,c,d) return bxor(a,c),bxor(b,d) end
+local function pair_add(lo,hi,nlo,nhi) return add64(lo,hi,nlo,nhi) end
+local P1L,P1H=2246822535,2654435761
+local P2L,P2H=668265295,3266489917
+local P3L,P3H=2654435833,374761393
+local P4L,P4H=3266489955,2246822519
+local P5L,P5H=374761413,668265263
+local function read32(x,i) return M.u8(x,i)+M.u8(x,i+1)*256+M.u8(x,i+2)*65536+M.u8(x,i+3)*16777216 end
+local function read64(x,i) return read32(x,i),read32(x,i+4) end
+local function round64(lo,hi,kl,kh)
+  lo,hi=mul64(lo,hi,P2L,P2H); lo,hi=add64(lo,hi,kl,kh); lo,hi=rotl(lo,hi,31); return mul64(lo,hi,P1L,P1H)
+end
+local function merge(lo,hi,kl,kh)
+  local a,b=round64(kl,kh,0,0); a,b=bxor(lo,a),bxor(hi,b); a,b=mul64(a,b,P1L,P1H); return add64(a,b,P4L,P4H)
+end
+local function xxh_one(x,start,len)
+  local p=start; local hL,hH
+  if len>=32 then
+    local aL,aH=add64(P1L,P1H,P2L,P2H); local bL,bH=P2L,P2H
+    local cL,cH=0,0; local dL,dH= -P1L % TWO32, TWO32-P1H-1
+    while p<=start+len-32 do
+      aL,aH=round64(aL,aH,read64(x,p)); p=p+8; bL,bH=round64(bL,bH,read64(x,p)); p=p+8
+      cL,cH=round64(cL,cH,read64(x,p)); p=p+8; dL,dH=round64(dL,dH,read64(x,p)); p=p+8
+    end
+    hL,hH=rotl(aL,aH,1); local qL,qH=rotl(bL,bH,7); hL,hH=add64(hL,hH,qL,qH); qL,qH=rotl(cL,cH,12); hL,hH=add64(hL,hH,qL,qH); qL,qH=rotl(dL,dH,18); hL,hH=add64(hL,hH,qL,qH)
+    hL,hH=merge(hL,hH,aL,aH); hL,hH=merge(hL,hH,bL,bH); hL,hH=merge(hL,hH,cL,cH); hL,hH=merge(hL,hH,dL,dH)
+  else hL,hH=P5L,P5H end
+  hL,hH=add64(hL,hH,len,0)
+  while p+8<=start+len do local kL,kH=round64(0,0,read64(x,p)); hL,hH=bxor(hL,kL),bxor(hH,kH); hL,hH=rotl(hL,hH,27); hL,hH=mul64(hL,hH,P1L,P1H); hL,hH=add64(hL,hH,P4L,P4H); p=p+8 end
+  if p+4<=start+len then local k=read32(x,p); local kL=mul64(k,0,P1L,P1H); hL=bxor(hL,kL); hL,hH=rotl(hL,hH,23); hL,hH=mul64(hL,hH,P2L,P2H); hL,hH=add64(hL,hH,P3L,P3H); p=p+4 end
+  while p<start+len do local zL,zH=mul64(M.u8(x,p),0,P5L,P5H); hL,hH=xor64(hL,hH,zL,zH); hL,hH=rotl(hL,hH,11); hL,hH=mul64(hL,hH,P1L,P1H); p=p+1 end
+  local qL,qH=shr(hL,hH,33); hL,hH=xor64(hL,hH,qL,qH); hL,hH=mul64(hL,hH,P2L,P2H)
+  qL,qH=shr(hL,hH,29); hL,hH=xor64(hL,hH,qL,qH); hL,hH=mul64(hL,hH,P3L,P3H)
+  qL,qH=shr(hL,hH,32); hL,hH=xor64(hL,hH,qL,qH); return hL,hH
+end
 function M.xxh64(to, from, start, width, count)
   assert(is_buffer(to), "xxh64: destination must be writable")
   start, width, count = start or 0, width or 0, count or 0
   range(to, 0, count * 8); range(from, start, width * count)
-  for k = 0, count - 1 do
-    local h = 1469598103934665603
-    for j = 0, width - 1 do h = (h * 1099511628211 + M.u8(from, start + k * width + j)) % 2 ^ 53 end
-    local n = h
-    for j = 0, 7 do to[k * 8 + j] = n % 256; n = math.floor(n / 256) end
-  end
+  for k = 0, count - 1 do local lo,hi=xxh_one(from,start+k*width,width); for j=0,3 do to[k*8+j]=math.floor(lo/256^j)%256; to[k*8+4+j]=math.floor(hi/256^j)%256 end end
   return to
 end
 
