@@ -38,18 +38,17 @@ certify:
 .PHONY: compose check-generated review-kernel check-compose
 
 compose: check-compose
-	@tools/compose-kernel.sh
+	@tools/compose-kernel.sh build
 
 check-compose:
 	@tools/check-compose.sh
 
 check-generated: check-compose
-	@test -f klambda-port/overrides.kl || { echo "missing generated klambda-port/overrides.kl; run make compose" >&2; exit 1; }
-	@cd klambda-port && shasum -a 256 -c generated.sha256
+	@tools/compose-kernel.sh check
 
 review-kernel:
-	@test -n "$(OLD)" -a -n "$(NEW)" || { echo "usage: make review-kernel OLD=... NEW=..." >&2; exit 2; }
-	@tools/run-compose.sh --review-against "$(OLD)" "$(NEW)"
+	@test -n "$(OLD)" -a -n "$(NEW)" || { echo "set OLD and NEW to source directories" >&2; exit 2; }
+	@tools/compose-kernel.sh review "$(OLD)" "$(NEW)"
 
 # golden: 27 typecheck and Prolog results, and the y-combinator's inference count.
 golden:
