@@ -59,6 +59,7 @@ local specs = {
   "test/numeric_render_spec.lua",
   "test/primitives_spec.lua",
   "test/prolog_semantics_spec.lua",
+  "test/prolog_redefinition_spec.lua",
   "test/reader_native_spec.lua",
   "test/override_fingerprint_spec.lua",
   "test/kernel_source_guard_spec.lua",

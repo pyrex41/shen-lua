@@ -1219,14 +1219,49 @@ local function body_pred_names(body)
   return names
 end
 
+-- Native query code can represent a concrete predicate goal as a tagged
+-- structure. A dynamic (call/findall) goal is a Shen value that may be a
+-- closure or a partially applied function instead. If either form occurs
+-- anywhere below the query body, keep the portable CPS expansion. Looking
+-- only at top-level literals let a redefined wrapper route such a value into
+-- E.g_call, which correctly rejected it as "not a structure" but lost the
+-- query's legacy fallback.
+local function has_dynamic_goal(x)
+  if not is_cons(x) then return false end
+  if is_sym(x[1]) and (x[1] == SYM["call"] or x[1] == SYM["findall"]) then
+    return true
+  end
+  return has_dynamic_goal(x[1]) or has_dynamic_goal(x[2])
+end
+
+local function has_dynamic_reachable(name, seen)
+  seen = seen or {}
+  if seen[name] then return false end
+  seen[name] = true
+  local r = M.registry[name]
+  if not r then return false end
+  if has_dynamic_goal(r.form) then return true end
+  local function visit(x)
+    if not is_cons(x) then return false end
+    if is_sym(x[1]) then
+      local n = sname(x[1])
+      if n ~= name and has_dynamic_reachable(n, seen) then return true end
+    end
+    return visit(x[1]) or visit(x[2])
+  end
+  return visit(r.form)
+end
+
 local query_runners = {}   -- arity -> F name
 local bootstrapping = 0    -- >0 while inside (bootstrap ...): emit portable KL
 
 local function native_query_expansion(body)
+  if has_dynamic_goal(body) then return nil end
   local names = body_pred_names(body)
   if not names then return nil end
   for _, nm in ipairs(names) do
     if not NP[nm] then return nil end
+    if has_dynamic_reachable(nm) then return nil end
   end
   local received = lst2tbl(F["shen.received"](body))
   if #received > 3 then return nil end
