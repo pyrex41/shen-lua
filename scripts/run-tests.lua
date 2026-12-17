@@ -36,6 +36,7 @@ local specs = {
   "test/shen_jit_compat_spec.lua",
   "test/shen_jit_compat_shen_spec.lua",
   "test/shen_jit_word_spec.lua",
+  "test/exact_fixnum_spec.lua",
   "test/library_loader_spec.lua",
   "test/library_loader_integration_spec.lua",
   "test/certify_spec.lua",

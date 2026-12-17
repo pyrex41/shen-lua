@@ -10,7 +10,7 @@ shen.prims.F["load"](kl_dir .. "/extension-namespaces.kl")
 shen.prims.F["shen.x.namespaces.initialise"]()
 -- `use shen-jit` resolves through the namespace export table. Publish the
 -- explicitly registered adapter names before evaluating src/port modules.
-local exports = {"property", "same?", "dict-find", "pvar-offset", "bytes",
+local exports = {"parse-integer", "integer-text", "property", "same?", "dict-find", "pvar-offset", "bytes?", "bytes",
   "bytes-length", "u8", "u8!", "u16", "u16!", "u32", "u32!", "s32", "s32!",
   "s64", "s64!", "f32", "f32!", "f64", "f64!", "string->bytes", "bytes->string",
   "copy-bytes", "xxh64", "word-op", "fixnum?", "fixnum",
@@ -85,7 +85,7 @@ local function load(names)
               assert(replaced["bytes."..n], "missing bytes native " .. n)
             end
           else
-            shen.eval(source)
+            shen.eval(require("port.library_reader").adapt(source))
           end
         end
         if name == "words" or name == "markdown" or name == "regex" then
@@ -96,6 +96,9 @@ local function load(names)
         else
           evaluate_source()
         end
+      end
+      if not seen_sources[path] and module.sources[#module.sources].path == path:sub(#module.root + 2) then
+        require("port.library_numbers").module(shen.prims, name)
       end
       seen_sources[path] = true
   end)

@@ -238,6 +238,7 @@ end
 function M.primitives()
   return {
     ["shen-jit.bytes"] = M.bytes,
+    ["shen-jit.bytes?"] = is_buffer,
     ["shen-jit.bytes-length"] = M.bytes_length,
     ["shen-jit.u8"] = M.u8,
     ["shen-jit.u8!"] = M.u8_set,

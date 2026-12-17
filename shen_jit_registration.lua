@@ -3,6 +3,7 @@
 -- left unresolved so a real missing primitive produces a useful Shen error.
 local C = require("port.shen_jit_compat")
 local N = require("shen_jit_numbers")
+local E = require("port.exact_fixnum")
 local W = require("shen_jit_word")
 local B = require("port.byte_scans")
 local R = require("runtime")
@@ -23,8 +24,10 @@ function M.install(P)
                or name == "ctz" or name == "popcount"
     install(P, "shen-jit." .. name, fn, unary and 1 or 2)
   end
+  install(P, "shen-jit.integer-text", E.decimal, 1)
+  install(P, "shen-jit.parse-integer", E.parse, 1)
   local arities = {
-    ["shen-jit.bytes"] = 1, ["shen-jit.bytes-length"] = 1,
+    ["shen-jit.bytes?"] = 1, ["shen-jit.bytes"] = 1, ["shen-jit.bytes-length"] = 1,
     ["shen-jit.u8"] = 2, ["shen-jit.u8!"] = 3,
     ["shen-jit.u16"] = 2, ["shen-jit.u16!"] = 3,
     ["shen-jit.u32"] = 2, ["shen-jit.u32!"] = 3,
@@ -37,12 +40,15 @@ function M.install(P)
     ["shen-jit.xxh64"] = 5,
   }
   for name, fn in pairs(C.primitives()) do install(P, name, fn, arities[name]) end
-  install(P, "shen-jit.fixnum?", function(x) return pcall(N.fixnum, x) end, 1)
+  install(P, "shen-jit.fixnum?", function(x) return E.is_box(x) or (pcall(N.fixnum, x)) end, 1)
   install(P, "shen-jit.fixnum", N.fixnum, 1)
-  install(P, "shen-jit.float", N.float, 1)
+  install(P, "shen-jit.float", function(x)
+    if E.is_box(x) then return W.to_float(E.to_word(x)) end
+    return N.float(x)
+  end, 1)
   install(P, "shen-jit.truncate", N.truncate, 1)
-  install(P, "shen-jit.quotient", N.quotient, 2)
-  install(P, "shen-jit.remainder", N.remainder, 2)
+  install(P, "shen-jit.quotient", E.quotient, 2)
+  install(P, "shen-jit.remainder", E.remainder, 2)
   install(P, "shen-jit.word", W.of, 1)
   install(P, "shen-jit.word->number", W.to_fixnum, 1)
   install(P, "shen-jit.word-add", W.add, 2)
@@ -138,9 +144,9 @@ function M.install(P)
   install(P, "shen-jit.word-op", function(op, a, b)
     local name = type(op) == "table" and op.name or tostring(op)
     if name == "wget" then return box(unbox(a, b)) end
-    if name == "wof" then return box(W.of(a)) end
+    if name == "wof" then return box(E.to_word(a)) end
     a = unbox(a, 0)
-    if name == "wfixnum" then return W.to_fixnum(a) end
+    if name == "wfixnum" then return E.from_word(a) end
     if name == "wfloat" then return W.to_float(a) end
     local f = ({wof = W.of, wfixnum = W.to_fixnum, wfloat = W.to_float,
       ["w+"] = W.add, ["w-"] = W.sub, ["w*"] = W.mul,
