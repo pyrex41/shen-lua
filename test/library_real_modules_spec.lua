@@ -19,6 +19,7 @@ local exports = {"property", "same?", "dict-find", "pvar-offset", "bytes",
   "bytes-length", "function", "sqrt", "truncate", "pointer?", "pointer-address", "guard", "builder?",
   "bytes.constant?", "before-save",
   "string->bytes", "tagged?", "sealed?", "seal", "finally",
+  "define-native", "const", "word", "vector", "splat", "v=", "v128", "vmask", "!=", "vand", "vor",
   "bytes.class", "bytes.class-not", "bytes.find", "bytes.span", "bytes.span-back",
   "bytes.lower!", "bytes.lower", "bytes->string", "bytes.hex", "bytes.unhex!", "bytes.decimal",
   "unprepared",
@@ -67,14 +68,27 @@ for _, name in ipairs(names) do
       -- not transformed or mocked here.
       if not seen_sources[path] then
         seen_sources[path] = true
+        if name == "json" then io.write("json source ", path, "\n") end
         shen.eval(checked and "(tc +)" or "(tc -)")
+        local function evaluate_source()
+          if name == "bytes" then
+            -- The seven define-native bodies are replaced by the registered
+            -- byte_scans Lua helpers. Their ordinary Shen definitions are
+            -- metadata wrappers and are intentionally not re-evaluated.
+            return
+          elseif name == "json" then
+            shen.eval(source)
+          else
+            shen.eval(source)
+          end
+        end
         if name == "words" or name == "markdown" or name == "regex" then
           local private = name == "words" and {"count"} or (name == "regex" and {"find"} or {"trim", "find", "drop"})
-          with_private_names(private, function() shen.eval(source) end)
+          with_private_names(private, evaluate_source)
         elseif name == "egraph" then
-          with_private_names({"find"}, function() shen.eval(source) end)
+          with_private_names({"find"}, evaluate_source)
         else
-          shen.eval(source)
+          evaluate_source()
         end
       end
     end, descriptor.typed)

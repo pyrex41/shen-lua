@@ -73,6 +73,14 @@ function M.install(P)
   install(P, "sealed?", function(x) return false end, 1)
   install(P, "seal", function(x) return x end, 1)
   install(P, "finally", function(x) return x end, 1)
+  install(P, "shen-jit.finally", function(work, cleanup)
+    local ok, value = pcall(work)
+    if type(cleanup) == "function" then cleanup() end
+    if not ok then error(value, 0) end
+    return value
+  end, 2)
+  install(P, "define-native", function(x) return x end, 1)
+  install(P, "const", function(x) return x end, 1)
   -- `guard` is optimizer metadata in shen-jit. It has no portable runtime
   -- effect, so the source-form call returns its argument unchanged.
   install(P, "shen-jit.guard", function(x) return x end, 1)

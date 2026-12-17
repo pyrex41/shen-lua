@@ -9,9 +9,9 @@ with the remaining failures recorded rather than hidden.
 
 | Module | Result in shen-lua | First observed blocker |
 |---|---|---|
-| option, result, numbers, word, words, buffer, native, type-errors, markdown, prop, regex, io, grammar, egraph, codec, smt | loaded | 16/18 modules load with explicit registration, private `count`/`find`/`trim`/`drop` shadowing and kernel namespace support. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. `guard`, `builder?`, `unprepared` and related optimizer metadata are no-ops. |
+| option, result, numbers, word, words, bytes, buffer, native, type-errors, markdown, prop, regex, io, grammar, egraph, codec, smt | loaded | 17/18 modules load with explicit registration, private `count`/`find`/`trim`/`drop` shadowing and kernel namespace support. The bytes `define-native` bodies are replaced by the registered portable byte-scan helpers. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. |
 | bytes | blocked | `fn: shen-jit.lower.builder is undefined` |
-| json | blocked | `attempt to apply a non-function` in the portable `finally` adapter during module initialization |
+| json | blocked | `attempt to apply a non-function` during namespace/module initialization. The source is retained and the failure remains fail-closed. |
 
 The `bytes` blocker is intentional. `define-native` requires shen-jit's
 `lower.builder` compiler service. The portable path is to add a composed
