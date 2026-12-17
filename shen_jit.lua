@@ -37,7 +37,7 @@ end
 function M.quotient(a, b)
   a, b = integer(a, "quotient"), integer(b, "quotient")
   if b == 0 then error("quotient: division by zero", 2) end
-  return M.fixnum(a < 0 ~= b < 0 and math.ceil(a / b) or math.floor(a / b))
+  return M.fixnum((a < 0) ~= (b < 0) and math.ceil(a / b) or math.floor(a / b))
 end
 
 function M.remainder(a, b)
