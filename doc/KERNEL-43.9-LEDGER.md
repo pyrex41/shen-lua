@@ -150,3 +150,38 @@ default and PERF_BASE_TRAP_FACTORY=off and PERF_NEW_TRAP_FACTORY=on.
 Run `python3 bench/ab/run.py tla 3`. An earlier single arm64 Urdr round
 at 93262f4 on b5864d455320a13a218141443dc1db7e75e2f724 reported ALL PASS
 with equal output digests on PRNG, search and world. Retain both opt-ins.
+
+## Family and library replays on 2026-12-17
+
+| PR | Parent | Head | Verification and disposition |
+|---|---|---|---|
+| #129 | #124 | bf6711c | M4 list and string opt-in. Combined replay below. |
+| #130 | #124 | bb985d7 | M3 reader opt-in. Overlap found during integration review. |
+| #131 | #123 | c4131fc | L2–4 nested descriptors and counter gates. Portable regex 110/110. Isolate section 9 DEFERRED. |
+| #132 | #124 | bbf2f40 | M6 lambda-entry opt-in. Corrected system symbol registration. Dual generation and certification passed. |
+| #133 | #124 | e369d52 | M5 Prolog opt-in. Removed text rewriting, guarded custom paths, embedded generated source. Dual generation and 159/159, 190 native, four hook, zero fallback. |
+| #134 | #129 and #130 | f2a7d46 | Resolved boot, bundle, tests and lowering overlap. Combined dictionary, reader and list run 159/159, 190 native, four hook, zero fallback. |
+| #135 | #124 | 3c41626 | M7 corrected input newline and dispatch assertion. Regenerated and certified 159/159, 190 native, four hook, zero fallback. Combined #127 replay pending. |
+| #136 | #131 | bb4521a | JSON 89/89 and SMT 1054/1054, property 66/68. Python oracle 3000 comparisons each LuaJIT and PUC 5.4.7. Ordinary double reader unchanged in live boundary probe. |
+| #137 | #136 | da29afb | Grammar 91/91 after avoiding gensym capture and implementing live definition sealing. Sealed replacement rejected, unseal retry succeeded. JSON 89/89, SMT 1054/1054, portable regex 110/110. |
+
+Reproduce M5 with make check-generated then SHEN_KERNEL=43.9
+SHEN_TYPECHECK_NATIVE=require SHEN_COMPOSE_PROLOG=on make certify.
+For M7 omit the Prolog flag and run test/compose_typecheck_spec.lua with the
+same kernel and native settings. Use the library-sources job in #137 for
+the archive and SHEN_KL_DIR. Execute each scripts/check-upstream.lua client
+in its own LuaJIT process with SHEN_FASL=off. The fixture reader adapts
+decimal expression tokens. These results do not cover ordinary load or FASL.
+
+Independent numeric review raised an overflow concern on word.to-fixnum.
+The pinned word.shen routes this through wfixnum, which at bb4521a calls
+E.from_word rather than W.to_fixnum. The multiplication high limbs are
+nonnegative magnitude sums. Any nonzero value beyond limb four already
+implies overflow. The independent arithmetic oracle includes both endpoints.
+Out-of-range decimal literals intentionally fail, covered by the boundary probe.
+Host-side metatable mutation and alternate definition paths require further review.
+
+Bifrost HEAD was rechecked at 6e053013. The CLI passed review, compose
+and check with #122. Hosted checks at 19:05 UTC still included queued jobs
+on #121 onward and active coverage jobs on earlier heads. No defaults
+are authorized by these observations. Whole-stack qualification is UNKNOWN.
