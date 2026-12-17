@@ -5,6 +5,11 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-17
+
+- Bifrost 0.12 advances the review baseline after native qualification.
+- CI discovers vendored kernels automatically. The runtime default remains 43.9.
+
 ## [0.15.0] - 2026-12-17
 
 ### Added

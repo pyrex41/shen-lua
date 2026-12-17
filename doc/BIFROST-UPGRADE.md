@@ -1,6 +1,6 @@
 # Native kernel upgrades
 
-Run the standard Go Bifrost CLI from a clean, committed shen-lua checkout.
+Run the Bifrost 0.12 CLI from a clean, committed shen-lua checkout.
 Provide shen-compose 0.4.0, Python 3, Git, make and LuaJIT on PATH. The
 adapter runs inside Bifrost's disposable clone. No tool is added to the
 ordinary install or runtime. The CLI checks the previous release archive
@@ -26,8 +26,8 @@ git -C "$out/ports/$(basename "$PWD")" diff --cached --stat
 
 The pinned 43.9 baseline reports CURRENT after all checks with an empty staged diff.
 For a new version, the candidate adds pristine release files under klambda and tests, and a
-selectable entry in kernels.lua. It preserves the existing default. Only
-those three paths are staged. The bundle, its checksum and the certification
+selectable entry in kernels.lua. It preserves the existing default. Bifrost also stages the new baseline and SHA-256 in
+bifrost-upgrade.json after the native checks pass. The bundle, its checksum and the certification
 receipt stay in the ignored _build/bifrost directory. The normal and bare
 suites use make certify with replay disabled. Native typechecking must run
 and fallback is fatal. An installed diagnostic hook explicitly routes its

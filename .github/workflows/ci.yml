@@ -12,13 +12,28 @@ on:
   workflow_dispatch:
 
 jobs:
+  kernels:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        shell: bash
+        run: |
+          versions=$(git ls-tree -d --name-only HEAD:klambda | grep -E '^[0-9]+[.][0-9]+$' | jq -Rsc 'split("\n") | map(select(length > 0))')
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: kernels
     name: Port specs + kernel certification (LuaJIT, kernel ${{ matrix.kernel }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        kernel: ["43.9", "43.8", "43.7", "43.4"]
+        kernel: ${{ fromJSON(needs.kernels.outputs.versions) }}
     env:
       SHEN_KERNEL: ${{ matrix.kernel }}
     steps:
