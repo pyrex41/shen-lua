@@ -1,0 +1,6 @@
+(shen.module
+  (version 1)
+  (name codec-plain)
+  (requires codec refine)
+  (typed)
+  (sources tc+ "codec_plain.shen"))
