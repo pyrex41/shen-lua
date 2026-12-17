@@ -31,7 +31,7 @@ test:
 # certify: the CANONICAL Shen kernel certification suite. This is the external
 # bar ("Certified"), distinct from our own specs above. It loads the full
 # kernel and runs the vendored ShenOSKernel acceptance tests under tests/<version>/
-# (SHEN_KERNEL selects the kernel, default 43.7).
+# (SHEN_KERNEL selects the kernel, default 43.9).
 certify:
 	SHEN_FASL=off $(LUA) run-kernel-tests.lua
 
