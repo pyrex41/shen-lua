@@ -20,6 +20,10 @@ local self = arg and arg[0] or "build/make-bundle.lua"
 local root = self:match("^(.*)[/\\]build[/\\][^/\\]+$") or "."
 local outpath = arg[1] or (root .. "/build/shen-bundle.lua")
 
+-- OUT --image [FILE.shen ...] produces a booted, host-specific LuaJIT
+-- module. Unlike the portable bundle, this requires a matching bytecode ABI.
+local image = arg[2] == "--image"
+assert(not arg[2] or image, "expected OUT [--image [FILE.shen ...]]")
 local ffi = require("ffi")
 ffi.cdef("int setenv(const char *name, const char *value, int overwrite);")
 local function setenv(k, v) ffi.C.setenv(k, v, 1) end
@@ -56,9 +60,24 @@ setenv("SHEN_FASL", "off")
 
 io.stderr:write("[bundle] compiling kernel ...\n")
 local P = require("boot")
+if image then
+  assert(os.getenv("SHEN_NO_STDLIB") ~= "1", "image requires the standard library")
+  P.COMPOSED_OVERRIDES = composed
+  P.PACK_APPLICATION = {}
+end
 P.load_kernel(false)
 local blob = read_file(tmpcache)
 os.remove(tmpcache)
+if image then
+  P.HUSH_LOAD_ECHO = true
+  P.initialise()
+  for i = 3, #arg do
+    local ok, err = pcall(P.F["load"], arg[i])
+    if P.PACK_APPLICATION.error then error(P.PACK_APPLICATION.error, 0) end
+    if not ok then error(require("runtime").to_str(err), 0) end
+    assert(#P.PACK_APPLICATION == i - 2, "image: did not capture " .. arg[i])
+  end
+end
 io.stderr:write(("[bundle] kernel blob: %d bytes\n"):format(#blob))
 
 -- ---- 2. gather sources ------------------------------------------------------
@@ -110,7 +129,9 @@ emit("-- different one, boot falls back to compiling the embedded .kl sources.\n
 
 emit("local sources = {}\n")
 for _, m in ipairs(MODULES) do
-  emit(("sources[%q] = %s\n"):format(m, quote(read_file(root .. "/" .. m .. ".lua"))))
+  local src = read_file(root .. "/" .. m .. ".lua")
+  if image then src = string.dump(assert(loadstring(src, "@shen-bundle/" .. m .. ".lua"))) end
+  emit(("sources[%q] = %s\n"):format(m, quote(src)))
 end
 
 emit("\nlocal kl = {}\n")
@@ -122,6 +143,14 @@ end
 emit("\nlocal KERNEL = " .. quote(blob) .. "\n")
 emit(("local KERNEL_VERSION = %q\n"):format(KERNEL_VERSION))
 emit("local COMPOSED_OVERRIDES = " .. (composed and quote(composed) or "nil") .. "\n")
+
+if image then
+  emit('assert(jit and jit.arch == ' .. quote(jit.arch) .. ' and jit.os == ' .. quote(jit.os)
+    .. ' and jit.version == ' .. quote(jit.version) .. ', "image requires matching LuaJIT")\n')
+  emit('assert(os.getenv("SHEN_NO_STDLIB") ~= "1", "image requires standard library")\n')
+  emit('for name in pairs(sources) do assert(not package.loaded[name], "image requires fresh runtime: " .. name) end\n')
+  emit('assert(not os.getenv("SHEN_KL_DIR"), "image cannot load a custom kernel")\n')
+end
 
 emit([[
 
@@ -145,10 +174,20 @@ P = require("boot")
 P.KERNEL_CACHE_DATA = KERNEL   -- boot.load_kernel() takes the embedded path
 P.KL_SOURCES = kl              -- source fallback for a foreign LuaJIT
 P.COMPOSED_OVERRIDES = COMPOSED_OVERRIDES
-return require("shen")
+local S = require("shen")
 ]])
+if image then
+  if P.IMAGE_DATATYPES then emit('P.IMAGE_DATATYPES = ' .. quote(P.IMAGE_DATATYPES) .. '\n') end
+  emit('S.boot{hush_load=true}\n')
+  for _, entry in ipairs(P.PACK_APPLICATION) do
+    emit("P.replay_application(" .. quote(entry.data) .. ", " .. quote(entry.name) .. ")\n")
+  end
+end
+emit("return S\n")
+local payload = table.concat(out)
+if image then payload = string.dump(assert(loadstring(payload, "@shen-image"))) end
 
 local fh = assert(io.open(outpath, "wb"))
-fh:write(table.concat(out))
-fh:close()
-io.stderr:write(("[bundle] wrote %s (%d bytes)\n"):format(outpath, #table.concat(out)))
+assert(fh:write(payload))
+assert(fh:close())
+io.stderr:write(("[bundle] wrote %s (%d bytes)\n"):format(outpath, #payload))

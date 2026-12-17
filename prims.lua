@@ -142,6 +142,20 @@ local function runthunk(t)
   if APROF then AP.thaw_total = AP.thaw_total + 1; AP_THAW[t] = (AP_THAW[t] or 0) + 1 end
   return t[1](unpack(t, 2, #t))
 end
+-- Experimental direct dispatch. Keep the original profiling path intact.
+if not APROF and os.getenv("SHEN_FIXED_THAW") == "1" then
+  runthunk = function(t)
+    local n = #t - 1
+    local f = t[1]
+    if n == 0 then return f() end
+    if n == 1 then return f(t[2]) end
+    if n == 2 then return f(t[2], t[3]) end
+    if n == 3 then return f(t[2], t[3], t[4]) end
+    if n == 4 then return f(t[2], t[3], t[4], t[5]) end
+    if n == 5 then return f(t[2], t[3], t[4], t[5], t[6]) end
+    return f(unpack(t, 2, #t))
+  end
+end
 P.Thunk = Thunk
 
 local APP  -- fwd

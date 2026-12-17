@@ -5,6 +5,14 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-12-17
+
+- Dynamic Prolog queries that reach call or findall use portable dispatch to preserve higher-order goals after wrapper redefinition.
+- Build optional host-specific LuaJIT application images with `luajit build/make-bundle.lua app.lua --image file.shen`. Use trusted files in dependency order. Top-level code executes during build and replay.
+- Fixed-arity thaw is experimental and requires `SHEN_FIXED_THAW=1`.
+- The THORN specialization and failure cache are benchmark experiments only. They add no runtime dependencies.
+- The default kernel remains Shen 43.9.
+
 ## [0.15.3] - 2026-12-17
 
 - Kernel and application caches now decode long list tails iteratively.

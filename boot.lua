@@ -292,7 +292,7 @@ P.GLOBALS["*implementation*"] = rawget(_G, "jit") and "LuaJIT" or _VERSION
 P.GLOBALS["*port*"]           = "shen-lua"
 P.GLOBALS["*porters*"]        = "shen-lua contributors"
 P.GLOBALS["*os*"]             = (package.config and package.config:sub(1,1) == "\\") and "Windows" or "Unix"
-P.GLOBALS["*release*"]        = "0.15.3"  -- port release; kernel *version* comes from init.kl
+P.GLOBALS["*release*"]        = "0.15.4"  -- port release; kernel *version* comes from init.kl
 
 -- ---- kernel bytecode cache -------------------------------------------------
 -- Loading the kernel from .kl sources costs ~0.8s (read + parse + KL->Lua
@@ -1327,10 +1327,28 @@ local function install_hush_load()
   end
 end
 
+-- The image builder runs in a fresh process and captures ordered loads in
+-- memory. Never consult a workstation cache when producing a deployment image.
+function P.replay_application(data, name)
+  local cached, endpos = fasl_parse(data, 1)
+  assert(cached and endpos == #data + 1, "invalid application image: " .. name)
+  local prior = P.GLOBALS["*checking-file*"]
+  if P.COMPOSED_SOURCE then P.GLOBALS["*checking-file*"] = name end
+  local rec, nokdata = P.FASL_REC, C.NO_KDATA
+  P.FASL_REC, C.NO_KDATA = nil, true
+  local ok, err = pcall(fasl_replay, cached)
+  P.FASL_REC, C.NO_KDATA = rec, nokdata
+  P.GLOBALS["*checking-file*"] = prior
+  if not ok then error(err, 0) end
+  -- Later loads in a prepared application must not alias a clean session.
+  FASL_ROLL = fnv1a(data, FASL_ROLL)
+end
+
 local function install_fasl()
-  local dir = fasl_dir()
+  local pack = P.PACK_APPLICATION
+  local dir = pack and "" or fasl_dir()
   if not dir then return end
-  os.execute("mkdir -p '" .. dir .. "'")
+  if not pack then os.execute("mkdir -p '" .. dir .. "'") end
   local F = P.F
 
   -- Persistent load effects that happen OUTSIDE an eval-kl chunk are all
@@ -1582,7 +1600,11 @@ local function install_fasl()
     local key = fasl_key(P.COMPOSED_SOURCE and
       (P.COMPOSED_SOURCE .. "\0" .. fname .. "\0" .. content) or content)
     local path = dir .. "/" .. key .. ".fasl"
-    local cached = fasl_read(path)
+    if pack and outer then
+      pack.error = "image: list files explicitly instead of nested load: " .. fname
+      error(pack.error)
+    end
+    local cached = not pack and fasl_read(path)
     if cached then
       -- A replay drives the very functions the recorder wraps (put,
       -- record-macro, set, ...), so an ENCLOSING recording would capture them a
@@ -1620,6 +1642,10 @@ local function install_fasl()
     P.FASL_REC = FASL_STACK[#FASL_STACK]
     C.NO_KDATA = P.FASL_REC ~= nil
     if not ok then error(res, 0) end
+    if pack then
+      pack[#pack+1] = { name = fname, data = fasl_serialize(rec, arity0) }
+      return res
+    end
     local wok, werr = pcall(fasl_write, path, rec, arity0)
     if not wok then fasl_log("uncacheable " .. fname .. ": " .. tostring(werr)) end
     FASL_ROLL = fnv1a(content, FASL_ROLL)
@@ -1677,10 +1703,13 @@ end
 
 local function stlib_datatypes()
   local run = P.F["stlib.initialise-datatypes"]
+  if P.IMAGE_DATATYPES then
+    return fasl_replay(assert(fasl_parse(P.IMAGE_DATATYPES, 1)))
+  end
   local path = stlib_dt_path()
   if not path or not FASL_INSTALLED then return run() end
   local key = kernel_key() .. "|" .. DT_FORMAT
-  local cached = read_datatypes(path, key)
+  local cached = not P.PACK_APPLICATION and read_datatypes(path, key)
   if cached then return fasl_replay(cached) end
   local rec = { n = 0, in_chunk = false }
   local arity0 = {}
@@ -1695,6 +1724,11 @@ local function stlib_datatypes()
   C.NO_KDATA = saved_nokdata
   if not ok then error(err, 0) end
   local sok, blob = pcall(fasl_serialize, rec, arity0)
+  if P.PACK_APPLICATION then
+    if not sok then error(blob, 0) end
+    P.IMAGE_DATATYPES = blob
+    return
+  end
   if sok then atomic_write(path, DT_FORMAT .. "\n" .. key .. "\n" .. blob) end
 end
 
