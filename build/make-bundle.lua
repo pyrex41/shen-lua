@@ -32,11 +32,9 @@ local KLDIR = root .. "/klambda/" .. KERNEL_VERSION
 local composed = nil
 if KERNEL_VERSION == "43.9" then
   local path = root .. "/klambda-port/overrides.kl"
-  local fh = io.open(path, "rb")
-  if fh then
-    composed = fh:read("*a")
-    fh:close()
-  end
+  local fh = assert(io.open(path, "rb"))
+  composed = assert(fh:read("*a"))
+  fh:close()
 end
 
 local function read_file(path)

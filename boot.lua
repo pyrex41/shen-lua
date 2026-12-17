@@ -799,8 +799,7 @@ end
 
 -- Load the generated compose layer after the pristine kernel and before native
 -- overrides. The release carries this file beside klambda/43.9. Custom
--- SHEN_KL_DIR trees are opt-in through SHEN_COMPOSED_OVERRIDES, so older 43.4
--- and 43.7 kernels never receive a 43.9 layer accidentally.
+-- SHEN_KL_DIR trees and older kernels bypass the generated layer.
 local function composed_override_path()
   local explicit = os.getenv("SHEN_COMPOSED_OVERRIDES")
   if KERNEL_VERSION ~= "43.9" then return nil end
@@ -817,10 +816,7 @@ local function load_composed_overrides()
     if not path then return false end
     source = read_file(path)
     if not source then
-      if os.getenv("SHEN_COMPOSED_OVERRIDES") then
-        error("cannot open composed overrides: " .. path, 0)
-      end
-      return false
+      error("cannot open composed overrides: " .. path, 0)
     end
   end
   P.COMPOSED_SOURCE = source

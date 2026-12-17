@@ -52,5 +52,5 @@ build = {
    -- They land in the rock directory
    -- (<tree>/lib/luarocks/rocks-5.1/shen/scm-1/klambda/<version>); boot.lua's
    -- find_kldir() derives that path from its own install location.
-   copy_directories = { "klambda" },
+   copy_directories = { "klambda", "klambda-port" },
 }
