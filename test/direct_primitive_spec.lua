@@ -50,4 +50,11 @@ assert(calls == 4)
 assert(P.eval(R.read_all("(lua.direct-test 8)")[1]) == 9)
 assert(calls == 5)
 
+assert(not pcall(P.defdirect, "lua.collision", 1, function(x) return x end, "LUA_DIRECT_TEST"))
+assert(P.F["lua.collision"] == nil)
+assert(not pcall(P.defdirect, "lua.overwrite", 1, function(x) return x end, "ADD"))
+assert(P.F["lua.overwrite"] == nil)
+local captured = P.F["direct-test"]
+P.eval(R.read_all("(defun direct-test (X) (+ X 10))")[1])
+assert(P.F["direct-test"](5) == 15 and captured(5) == 6)
 io.stdout:write("direct primitive spec: ok\n")
