@@ -11,7 +11,7 @@ own kernel cache and fasl dir under $OUT, so every round after the first is
 warm. bench.lua expects the official tests at ../cl-source/ShenOSKernel-42/tests
 relative to each checkout (a symlink to the vendored tests/ works).
 """
-import subprocess, json, os, re, sys, time, hashlib, platform
+import subprocess, json, os, re, sys, time, hashlib, platform, shutil
 ROOTS = {"base": os.environ["BASE"], "new": os.environ["NEW"]}
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.environ.get("OUT", "/tmp/shen-lua-ab")
@@ -36,8 +36,25 @@ def trace_argv(argv):
 def record_trace(impl, output):
     stats = TRACE_STATS[impl]
     stats["traces"] += len(re.findall(r"^\[TRACE\s+\d+\s+", output, re.M))
-    stats["aborts"] += len(re.findall(r"\babort\b", output, re.I))
-    stats["flushes"] += len(re.findall(r"\bflush(?:ed|es)?\b", output, re.I))
+    # LuaJIT -jv reports aborted attempts as `[TRACE --- ... -- NYI: ...]`
+    # or `blacklisted`, rather than using the word "abort".
+    stats["aborts"] += len(re.findall(
+        r"^\[TRACE --- .*-- (?:NYI|blacklisted|too many|error):", output, re.M | re.I))
+    stats["flushes"] += len(re.findall(r"^\[TRACE flush\]", output, re.M))
+
+def run_checked(argv, **kwargs):
+    timeout = float(os.environ.get("PERF_TIMEOUT", "300"))
+    try:
+        p = subprocess.run(argv, timeout=timeout, **kwargs)
+    except subprocess.TimeoutExpired as e:
+        detail = (e.stderr or b"")[-2000:] if isinstance(e.stderr, bytes) else (e.stderr or "")[-2000:]
+        raise RuntimeError(f"benchmark command timed out after {timeout}s: {argv}\n{detail}")
+    except OSError as e:
+        raise RuntimeError(f"benchmark command could not start: {argv}: {e}")
+    if p.returncode != 0:
+        raise RuntimeError(f"benchmark command failed ({p.returncode}): {argv}\n"
+                           f"stderr:\n{(p.stderr or '')[-4000:]}")
+    return p
 
 def repo_meta(root):
     """Return stable provenance for one side of an A/B run."""
@@ -56,6 +73,11 @@ def repo_meta(root):
         "lua": lua_version,
         "kernel": os.environ.get("SHEN_KERNEL", "default"),
         "jit_opt": os.environ.get("SHEN_JIT_OPT", "default"),
+        "jit_tuning": os.environ.get("SHEN_JIT_TUNING", "default"),
+        "jit_options_effective": (["sizemcode=2048", "maxmcode=131072",
+                                    "maxtrace=8000", "maxside=400"] +
+                                   (["hotloop=500", "hotexit=100"]
+                                    if os.environ.get("SHEN_JIT_TUNING") == "hot" else [])),
     }
 
 def env(impl, extra=None):
@@ -99,8 +121,8 @@ def write_history(series):
 def shen_file(suite, impl, path, cwd, extra=None, digest=False):
     t0 = time.time(); r0 = os.times()
     argv = trace_argv([f"{ROOTS[impl]}/bin/shen", "--hush-load", path])
-    p = subprocess.run(argv, cwd=cwd, env=env(impl, extra),
-                       capture_output=True, text=True)
+    p = run_checked(argv, cwd=cwd, env=env(impl, extra),
+                    capture_output=True, text=True)
     r1 = os.times(); wall = time.time() - t0
     cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
     for line in p.stdout.splitlines():
@@ -113,7 +135,7 @@ def shen_file(suite, impl, path, cwd, extra=None, digest=False):
             allpass=("ALL PASS" in p.stdout))
 def cmd(suite, impl, key, argv, cwd, extra=None, parse=None):
     t0 = time.time(); r0 = os.times()
-    p = subprocess.run(trace_argv(argv), cwd=cwd, env=env(impl, extra), capture_output=True, text=True)
+    p = run_checked(trace_argv(argv), cwd=cwd, env=env(impl, extra), capture_output=True, text=True)
     r1 = os.times()
     cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
     rec(suite, impl, key + " wall", time.time() - t0); rec(suite, impl, key + " CPU", cpu)
@@ -143,7 +165,7 @@ if __name__ == "__main__":
             elif which == "coldboot":
                 for f in (f"{B}/kc.cold{impl}.bin",): 
                     if os.path.exists(f): os.remove(f)
-                subprocess.run(["rm", "-rf", f"{B}/fasl.cold{impl}"])
+                shutil.rmtree(f"{B}/fasl.cold{impl}", ignore_errors=True)
                 cmd("boot", impl, "cold `bin/shen -e (+ 1 2)` (no caches)", [f"{ROOTS[impl]}/bin/shen", "-e", "(+ 1 2)"], B,
                     extra=dict(SHEN_KERNEL_CACHE=f"{B}/kc.cold{impl}.bin", SHEN_FASL_DIR=f"{B}/fasl.cold{impl}"))
             elif which == "kernel":

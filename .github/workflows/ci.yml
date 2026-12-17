@@ -59,3 +59,70 @@ jobs:
 
       - name: Coverage (make coverage)
         run: make coverage LUA=luajit
+
+  performance:
+    name: Performance evidence (${{ matrix.arch }})
+    # ubuntu-24.04-arm is the hosted arm64 image. Keep this row explicit so
+    # arm64 and x86 results cannot be conflated in the uploaded records.
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install benchmark dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit python3
+          luajit -v
+
+      # Same-checkout A/B keeps the runner's measurements interleaved and
+      # bounded. A real PR comparison can replace NEW with its base checkout.
+      - name: Cold boot evidence
+        env:
+          PERF_MACHINE: ${{ matrix.arch }}
+          PERF_TRACE: "1"
+          PERF_SERIES: coldboot
+          OUT: ${{ runner.temp }}/shen-lua-perf
+        run: |
+          BASE="$GITHUB_WORKSPACE" NEW="$GITHUB_WORKSPACE" \
+            python3 bench/ab/run.py coldboot 3
+
+      - name: Warm boot and end-to-end workload
+        env:
+          PERF_MACHINE: ${{ matrix.arch }}
+          PERF_TRACE: "1"
+          PERF_SERIES: warm
+          OUT: ${{ runner.temp }}/shen-lua-perf
+        run: |
+          BASE="$GITHUB_WORKSPACE" NEW="$GITHUB_WORKSPACE" \
+            python3 bench/ab/run.py boot 5
+          BASE="$GITHUB_WORKSPACE" NEW="$GITHUB_WORKSPACE" \
+            python3 bench/ab/run.py bench.lua 3
+
+      - name: Kernel workload
+        env:
+          PERF_MACHINE: ${{ matrix.arch }}
+          PERF_TRACE: "1"
+          PERF_SERIES: kernel
+          OUT: ${{ runner.temp }}/shen-lua-perf
+        run: |
+          BASE="$GITHUB_WORKSPACE" NEW="$GITHUB_WORKSPACE" \
+            python3 bench/ab/run.py kernel 1
+
+      - name: Upload performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-${{ matrix.arch }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/shen-lua-perf/
+            perf-history/runs/${{ matrix.arch }}/
+          if-no-files-found: warn
