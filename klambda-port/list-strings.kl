@@ -1,0 +1,9 @@
+(defun append (V1 V2) (lua.list-append V1 V2))
+
+(defun hash (V1 V2) (lua.list-hash V1 V2))
+
+(defun map (V1 V2) (lua.list-map V1 V2))
+
+(defun shen.proc-nl (V1) (lua.string-proc-nl V1))
+
+(defun shen.str->bytes (V1) (lua.string-str-to-bytes V1))
