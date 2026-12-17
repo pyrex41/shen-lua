@@ -2,7 +2,7 @@
 -- under klambda/ and tests/. SHEN_KERNEL=<version> selects one; adding a kernel
 -- is described in README.md.
 local M = {
-  default = "43.7",
+  default = "43.9",
   -- tests: how many tests that kernel's kerneltests.shen runs (make certify)
   -- sigf: signatures in shen.*sigf* after boot (test/boot_cache_spec.lua)
   list = {
