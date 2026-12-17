@@ -70,3 +70,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y luajit
       - run: make check-generated
+      - run: SHEN_KERNEL=43.9 SHEN_COMPOSE_READER=1 luajit test/compose_reader_spec.lua
+      - run: SHEN_KERNEL=43.9 SHEN_COMPOSE_READER=1 luajit test/reader_native_spec.lua
