@@ -1,7 +1,7 @@
 # shen-lua
 
 [Shen](https://shenlanguage.org) on **LuaJIT 2.1**: pattern matching, optional
-sequent types, and Prolog, compiled to Lua. ShenOSKernel 43.7, **157/157**
+sequent types, and Prolog, compiled to Lua. ShenOSKernel 43.9, **159/159**
 official kernel tests. Embeds in any Lua host. Plain Lua 5.1/5.4/5.5 works too (slower,
 still correct).
 
@@ -147,7 +147,7 @@ More under [`examples/`](examples/README.md). A full tour:
 
 ```sh
 make test                      # port specs (test/*_spec.lua)
-luajit run-kernel-tests.lua    # official 43.7 suite → 157/157
+luajit run-kernel-tests.lua    # official 43.9 suite → 159/159
 SHEN_KERNEL=43.4 make test-all  # both tiers on 43.4 (suite → 154/154)
 ```
 
@@ -158,7 +158,9 @@ interop, tail-call lowering, boot caches, UTF-8 strings.
 
 | `SHEN_KERNEL` | kernel | suite |
 |---|---|---:|
-| `43.7` (default) | ShenOSKernel 43.7 | 157 |
+| `43.9` (default) | ShenOSKernel 43.9 | 159 |
+| `43.8` | ShenOSKernel 43.8 | 159 |
+| `43.7` | ShenOSKernel 43.7 | 157 |
 | `43.4` | ShenOSKernel 43.4 | 154 |
 
 `SHEN_KERNEL=43.4 bin/shen` boots the other kernel; `(version)` reports it, and
@@ -188,8 +190,8 @@ luarocks install shen                       # launcher + modules
 luarocks make --local shen-scm-1.rockspec   # this tree
 ```
 
-LuaJIT required (`lua == 5.1`). This tree carries ShenOSKernel **43.7** (default) and **43.4**; release
-**0.14.0** carries both, **0.13.0** used community 43.4, **0.12.0** was the first on the community 43.2 kernel, **0.11.1** uses Tarver's S42 kernel; **0.9.0** was 41.1. Or grab `shen-bundle.lua` from
+LuaJIT required (`lua == 5.1`). This tree carries ShenOSKernel **43.9** (default), **43.8**, **43.7** and **43.4**. Release
+**0.14.0** carried 43.7 and 43.4, **0.13.0** used community 43.4, **0.12.0** was the first on the community 43.2 kernel, **0.11.1** uses Tarver's S42 kernel; **0.9.0** was 41.1. Or grab `shen-bundle.lua` from
 [Releases](https://github.com/pyrex41/shen-lua/releases/latest) — one file,
 `require("shen-bundle")`.
 
