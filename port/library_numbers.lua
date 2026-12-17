@@ -39,6 +39,7 @@ function M.module(P, name)
     bind(P, "fx>=", 2, function(a,b) return not E.lt(a,b) end)
     bind(P, "fx<=", 2, function(a,b) return not E.lt(b,a) end)
     bind(P, "fx->number", 1, function(x) return W.to_fixnum(E.to_word(x)) end)
+    require("port.library_float")(P,bind)
   elseif name == "prop" then
     local max = E.parse("2305843009213693951")
     bind(P, "prop.rng-nat", 2, function(r, limit)

@@ -92,7 +92,8 @@ local function load(names)
               assert(replaced["bytes."..n], "missing bytes native " .. n)
             end
           else
-            shen.eval(require("port.library_reader").adapt(source))
+            local reader = require("port.library_reader")
+            reader.eval(reader.adapt(source))
           end
         end
         if name == "words" or name == "markdown" or name == "regex" then

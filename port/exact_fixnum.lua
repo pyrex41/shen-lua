@@ -7,7 +7,7 @@ local function fits(ok)
 end
 local zero, ten = W.of(0), W.of(10)
 local words = setmetatable({}, {__mode="k"})
-local box = {}
+local box = {__metatable="library integer"}
 local function neg(w) return W.sub(zero, w) end
 local function magnitude(w) return w[4] >= 32768 and neg(w) or w end
 local function copy(w) return {w[1], w[2], w[3], w[4]} end

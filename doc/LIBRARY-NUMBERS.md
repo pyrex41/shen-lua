@@ -21,8 +21,13 @@ unboxed operands still follows Lua semantics. Use checked fx operations
 when an intermediate can exceed the safe range.
 
 Library adapters cover integer operations, property generator bounds,
-JSON decimal conversion and codec span checks. They do not implement
-distinct integer-valued floats or a complete Shen/JIT numeric model.
+JSON decimal conversion and codec span checks. The library compiler sends numeric operations through the primitive table
+to distinguish integral floats and preserve signed zero. Its scope ends
+when reader.eval returns or raises. Ordinary compiled clients retain their
+original fast paths. Use reader.eval(reader.adapt(source)) for compatibility
+expressions. A complete numeric model remains unverified, especially nested
+equality, dictionary hashing, mixed large integers and doubles, and float
+formatting for large exponents.
 The Python oracle checks arithmetic only. It does not qualify Shen/JIT
 semantics, hashing or all client libraries.
 
