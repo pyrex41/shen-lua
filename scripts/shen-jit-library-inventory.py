@@ -20,6 +20,12 @@ SOURCE_RE = re.compile(r'"([^"]+\.shen)"')
 PRIM_RE = re.compile(r"(?:shen-jit|lua)\.([^\s()\[\]]+)")
 
 
+def code_without_comments(text: str) -> str:
+    # Shen line comments start with two backslashes. Keeping this pass here
+    # prevents documentation examples from being counted as runtime calls.
+    return re.sub(r"\\\\.*$", "", text, flags=re.MULTILINE)
+
+
 def git(repo: str, *args: str) -> str:
     return subprocess.check_output(["git", "-C", repo, *args], text=True)
 
@@ -58,7 +64,7 @@ def main() -> None:
                 chunks.append(file_at(ns.repo, rev, str(PurePosixPath(mod["path"]).parent / source)))
             except subprocess.CalledProcessError:
                 missing.append(f"{name}: {source}")
-        mod["primitives"] = sorted(set(PRIM_RE.findall("\n".join(chunks))))
+        mod["primitives"] = sorted(set(PRIM_RE.findall(code_without_comments("\n".join(chunks)))))
 
     if missing:
         raise SystemExit("missing source files at pinned revision:\n" + "\n".join(missing))
@@ -86,7 +92,7 @@ def main() -> None:
                       f"{', '.join(m['sources']) or '—'} | {', '.join(m['primitives']) or '—'} | "
                       f"{'yes' if name in closure else 'no'} |\n")
         out.write("\n## Primitive closure\n\n")
-        out.write("The following names are the measured closure. Implementations must retain this list as the compatibility contract and add differential tests before adding a new module.\n\n")
+        out.write("The following names are the measured closure after stripping Shen line comments. Implementations must retain this list as the compatibility contract and add differential tests before adding a new module.\n\n")
         out.write("```text\n" + "\n".join(primitives) + "\n```\n")
 
 

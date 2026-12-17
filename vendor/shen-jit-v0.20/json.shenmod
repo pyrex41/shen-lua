@@ -1,0 +1,5 @@
+(shen.module
+  (version 1)
+  (name json)
+  (requires buffer bytes io option grammar result)
+  (sources tc- "json.shen" tc+ "json-typed.shen"))

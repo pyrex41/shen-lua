@@ -79,7 +79,9 @@ function M.load(root, names, evaluate, typed)
   for _, d in ipairs(M.resolve(root, names)) do
     local count = 0
     for _, source in ipairs(d.sources) do
-      if source.mode == "both" or source.mode == (typed and "typed" or "untyped") then
+      -- Typed modules include their untyped implementation and then the
+      -- typed companion. Untyped consumers only receive the tc- side.
+      if source.mode == "both" or source.mode == "untyped" or (typed and source.mode == "typed") then
         evaluate(d.root .. "/" .. source.path, d, read_file(d.root .. "/" .. source.path))
         count = count + 1
       end

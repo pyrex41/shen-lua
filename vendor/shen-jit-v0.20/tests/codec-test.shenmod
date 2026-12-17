@@ -1,0 +1,6 @@
+(shen.module
+  (version 1)
+  (name codec-test)
+  (requires codec buffer/contracts codec-plain)
+  (typed)
+  (sources tc+ "codec_formats.shen" "codec_typed.shen" tc- "codec_typed_checks.shen"))

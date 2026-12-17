@@ -1,0 +1,4 @@
+(shen.module
+  (version 1)
+  (name loader-demo)
+  (sources tc- "loader-demo.shen" tc+ "loader-demo-typed.shen"))

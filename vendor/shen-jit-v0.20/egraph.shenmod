@@ -1,0 +1,5 @@
+(shen.module
+  (version 1)
+  (name egraph)
+  (requires numbers)
+  (sources tc- "egraph.shen"))
