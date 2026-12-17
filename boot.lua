@@ -211,6 +211,16 @@ local FILES = {
   "extension-programmable-pattern-matching",
   "stlib"
 }
+if KERNEL_VERSION == "43.9" then
+  -- The source-location layer and type-errors library consume this extension.
+  -- Conformance tests also boot deliberately incomplete custom trees, so only
+  -- add it when that tree actually carries the optional KL file.
+  local source_positions = io.open(KLDIR .. "extension-source-positions.kl", "rb")
+  if source_positions then
+    source_positions:close()
+    table.insert(FILES, #FILES, "extension-source-positions")
+  end
+end
 
 -- ---- standard streams ----------------------------------------------------
 -- *stoutput*/*sterror* write to stdout/stderr; *stinput* reads stdin bytes.
@@ -1719,7 +1729,6 @@ P.load_kernel = function(verbose)
   -- Lua<->Shen interop surface (lua_interop.lua). Installed LAST so the
   -- typed bridge (lua.function) sees the fully composed F["declare"]
   -- (native-engine signature recording + fasl recording).
-  require("lua_interop").install(P)
 end
 P.initialise = initialise
 

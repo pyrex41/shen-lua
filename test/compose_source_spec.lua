@@ -25,5 +25,22 @@ end)
 check(not ok, "source bridge propagates errors")
 check(P.GLOBALS["*checking-file*"] == previous, "source bridge restores after error")
 
+if P.KERNEL_VERSION == "43.9" then
+  local positioned = shen.eval(
+    "(shen.x.source-positions.read-with-positions [40 43 32 49 32 50 41])")
+  local rendered = require("runtime").to_str(positioned)
+  check(rendered:find("40 43", 1, true) ~= nil,
+        "43.9 source-positions retains byte offsets")
+  local observed = "test/fixtures/compose-source-observed.shen"
+  local failed = "test/fixtures/compose-source-error.shen"
+  P.F["load"](observed)
+  check(P.GLOBALS["*compose-observed-file*"] == observed,
+        "composed load retains checking file")
+  local load_ok = pcall(P.F["load"], failed)
+  check(not load_ok, "composed load reports deliberate error")
+  check(P.GLOBALS["*checking-file*"] == previous,
+        "composed load restores checking file after error")
+end
+
 if fail > 0 then os.exit(1) end
 print(string.format("compose source bridge: %d/%d", pass, pass + fail))
