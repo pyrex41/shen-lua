@@ -11,12 +11,34 @@ PR checks apply only to their tested heads. No merge, tag or publication is auth
 | C/D | A,B | [#116](https://github.com/pyrex41/shen-lua/pull/116) 57d3214 | KL bodies, dependency drift, nonempty reader tails. Linux exposed platform-dependent manifests. Pinned portable host settings passed locally with and without FASL. | Both LuaJIT jobs passed |
 | E–G | A,B,C,D | 2c8c5dc | Shipped tags v0.13.0 and v0.14.0. #119 d5effd9 tested 43.5 and 43.6 at 154/154 each. | Partial |
 | H/I | E–G | [#110](https://github.com/pyrex41/shen-lua/pull/110) 704c44b and [#112](https://github.com/pyrex41/shen-lua/pull/112) e725524 | 159/159 on both, 190 native, four hook calls, zero fallback. 2653 and 2729 port checks respectively. | Kernel CI passed |
-| J,K,J' | I and locator for J | [#117](https://github.com/pyrex41/shen-lua/pull/117) bbf4c6c | K local and Linux 24 files exact. Independent negative test detected edited init.kl. J and composed cross-check in #120 365aee4. Review identified bundle and rock packaging gaps. Bundle and SCM rock fixed, RC rock integration pending. | K passed |
+| J,K,J' | I and locator for J | [#117](https://github.com/pyrex41/shen-lua/pull/117) bbf4c6c | K local and Linux 24 files exact. Independent negative test detected edited init.kl. J and composed cross-check in #120 365aee4. Review identified bundle and rock packaging gaps. Bundle and SCM rock fixed, RC rock integration in #126. | K passed |
 | M1 | J | [#113](https://github.com/pyrex41/shen-lua/pull/113) 50f2d42 | Corrected comparison includes full wrapper, JIT-off 1.330× native and repeat 1.230×. | Hold default migration |
-| M2 onward | M1,D | campaign/dict | Check full dispatch and preserve selector behavior. | UNKNOWN |
+| M2 onward | M1,D | #124 c9b7eb0 | Verified dual lowering and strict 159/159 on the opt-in dictionary path. Remaining families pending. | UNKNOWN |
 | P1–P4 | A, M for P3 | [#114](https://github.com/pyrex41/shen-lua/pull/114) 695d26a | Both CI architectures ran. Sustained workload had one sample per variant. | Defaults unchanged |
 | L0–L4 | v0.20 | [#111](https://github.com/pyrex41/shen-lua/pull/111) 26ec1c9 | All 18 descriptor paths verified. Typed execution and oracle comparisons remain separate. | UNKNOWN |
 | L5 | L4 | — | Serial path requires generated kernel assembly and installation. See investigation below. | DEFERRED |
+
+## Integration heads
+
+| PR | Depends on | Head | Review and evidence |
+|---|---|---|---|
+| #115 | #112 | 3360e70 | 0.15.0 candidate. Hosted kernel jobs passed. No tag or publication. |
+| #118 | #107 | campaign/evidence | This rolling ledger. |
+| #120 | #112 | 365aee4 | Hosted composition and four selectors passed. Package review caught bundle and rock omissions. |
+| #121 | #114 | df9f964 | P2 opt-in. Independent capture, recursion and error exercises passed. Cache separation added after review. P3 candidates measured only. |
+| #122 | #120 | a9bb86b | Bifrost v1. Local review and generated source checks passed. Independent CLI tests include wrong marker and nonzero exit. |
+| #123 | #111 and 43.9 | f37d8d0 | 18 descriptors initialize. Upstream result 11/11, markdown including 16 MiB join passed. JSON 84/89. Typed clients and L4 UNKNOWN. |
+| #124 | #113, #120, D | c9b7eb0 | Replaced qualified helper aliases with explicit system functions. Both hosts regenerate all four dictionary wrappers identically. |
+| #125 | #116, #115 | 2925db7 | Four custom selector checks passed. Included source positions after review found the file missing from the initial drift check. |
+| #126 | #115, #120 | 169d9fa | 159/159, native 190, intentional KL 4, fallback 0. Port 2729/2729. Both SCM and release rocks include generated overrides. |
+| #127 | #123 and #126 | 2d1daa5 | Checked load reports line 3 column 50, with preserved user hook and no fallback. Local off/on. |
+| #128 | #121 and #126 | 2ca3e31 | Paired P1 and P2 on 43.9. Local TLA evidence below. Hosted qualification UNKNOWN. |
+
+These integration heads include prerequisites for testing. Review overlapping
+changes against the named parents before merging. The queue accumulated
+best-effort coverage jobs. Cancellation requested only for superseded runs
+50126707782, 50125025881, 50124273431, 50122673940 and 50127755747.
+No current-head result is inferred from a superseded job.
 
 ## Reproduce the initial certification
 
@@ -98,3 +120,33 @@ fixed point does not require channel emulation, but stubbing native code
 generation would invalidate it. Serial execution remains DEFERRED pending
 a verified implementation of those kernels. Parallel isolates remain out
 of scope. Upstream-only test counts are excluded from port evidence.
+
+## Bifrost update and performance replay
+
+On 2026-12-17 the upstream Bifrost main ref reached
+6e053013526473e9b81532785be2cdb35b1f984a. The new profile uses
+`BIFROST=/path/to/bifrost tools/check-bifrost.sh` on #122. Review against
+43.8, composition and live 43.9 check succeeded. A byte edit and a 43.7
+runtime both produced status 1. The CLI now provides the composition
+contract. The matrix still needs the temporary Lua selector extension.
+
+The clean-tree matrix replay with #126 and this Bifrost revision gave the
+same 67 passes and two recorded divergences. macOS arm64 Shen/JIT binary
+SHA-256 was 8a4087a8bb490f456663ebc186c1f566dabe0a1e67e941ce2df9a90c55e507db.
+
+On #128, local arm64, portable election states 3526 and 23634 respectively,
+three interleaved rounds, median seconds. TLA_DIR pointed to lib/tla in
+shencheck 42f8e24359fa28c9ce2b733eaa1ddb0cd5e1b06b. The checkout had unrelated
+local files. These observations do not qualify x86 or establish speedups.
+
+| Trial | c6 off / on | c7 off / on |
+|---|---|---|
+| P1 | 0.08298 / 0.07519 | 0.84271 / 0.69350 |
+| P2 | 0.13725 / 0.09058 | 0.90433 / 0.70457 |
+
+Set BASE and NEW to the same #128 checkout, SHEN_KERNEL=43.9, a fresh OUT
+directory and PERF_NEW_JIT_TUNING=hot for P1. For P2 set that tuning to
+default and PERF_BASE_TRAP_FACTORY=off and PERF_NEW_TRAP_FACTORY=on.
+Run `python3 bench/ab/run.py tla 3`. An earlier single arm64 Urdr round
+at 93262f4 on b5864d455320a13a218141443dc1db7e75e2f724 reported ALL PASS
+with equal output digests on PRNG, search and world. Retain both opt-ins.

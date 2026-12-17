@@ -8,8 +8,14 @@ export SHEN_KERNEL=43.9
 cd "$bf"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git rev-parse HEAD
-git -C "$port" rev-parse HEAD
+for tree in "$bf" "$port"; do
+  git -C "$tree" rev-parse HEAD
+  if [ -n "$(git -C "$tree" status --porcelain --untracked-files=normal)" ]; then
+    echo "dirty checkout: $tree" >&2
+    exit 1
+  fi
+done
+shasum -a 256 "$BIFROST_SHEN_JIT_439"
 go build -o "$tmp/bifrost" .
 export BIFROST_ADAPTERS="$tmp/adapters.json"
 only=$(python3 - <<'PY'
