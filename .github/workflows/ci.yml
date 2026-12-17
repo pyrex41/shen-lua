@@ -87,3 +87,16 @@ jobs:
         run: |
           luajit test/compose_typecheck_spec.lua
           make certify
+
+  walk-trial:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - run: tools/compose-walk.sh check
+      - run: luajit bench/compose_walk.lua
+      - run: luajit -joff bench/compose_walk.lua
