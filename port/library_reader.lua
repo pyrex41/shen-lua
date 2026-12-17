@@ -20,8 +20,15 @@ function M.adapt(src)
       i = src:find('[%s%(%)%[%]{}|;"\\]',i+1) or #src+1
     end
     local token = src:sub(start,i-1)
-    if #token >= 16 and token:match("^[+-]?%d+$") and E.is_box(E.parse(token)) then
-      token = '(shen-jit.parse-integer "'..token..'")'
+    if #token >= 16 and token:match("^[+-]?%d+$") then
+      -- v0.20 reads the unsigned magnitude before applying the sign.
+      -- The most negative fixnum is representable, but its literal is a float.
+      local magnitude = token:gsub("^[+-]?0*", "")
+      if #magnitude > 19 or (#magnitude == 19 and magnitude > "2305843009213693951") then
+        token = '(shen-jit.decimal-float "'..token..'")'
+      elseif E.is_box(E.parse(token)) then
+        token = '(shen-jit.parse-integer "'..token..'")'
+      end
     end
     out[#out+1] = token
   end

@@ -13,5 +13,9 @@ for _, digits in ipairs({"9007199254740993","2305843009213693951","-230584300921
   assert(E.decimal(value) == digits)
   assert(not pcall(shen.call, "fx->number", value))
 end
-assert(not pcall(reader.adapt, "2305843009213693952"))
+assert(not pcall(E.parse, "2305843009213693952"))
+for _, token in ipairs({"2305843009213693952", "-2305843009213693952"}) do
+  local expr = "(shen-jit.fixnum? "..token..")"
+  assert(reader.eval(reader.adapt(expr)) == false)
+end
 print("LuaJIT library boundary passed")

@@ -23,6 +23,12 @@ return function(P, bind)
     local n = values[x]
     if not n then return str(x) end
     if n == 0 then return 1/n < 0 and "-0.0" or "0.0" end
+    if math.abs(n) >= 1e16 then
+      for digits = 0,16 do
+        local s = string.format("%."..digits.."e",n)
+        if tonumber(s) == n then return (s:gsub("e%+", "e")) end
+      end
+    end
     return string.format("%.1f",n)
   end)
   bind(P, "shen-jit.truncate", 1, function(x) return truncate(raw(x)) end)
