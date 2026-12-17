@@ -2633,6 +2633,14 @@ function P.install_native_stdlib()
   P.defdirect("lua.dict-put", 4, put, "LUA_DICT_PUT")
   P.defdirect("lua.dict-unput", 3, unput, "LUA_DICT_UNPUT")
   P.defdirect("lua.dict-arity", 1, arity, "LUA_DICT_ARITY")
+  -- Opt-in M4 list/string layer.  These aliases deliberately retain the
+  -- native closures (and their exact fallback/error behaviour); the compose
+  -- layer makes the routing reviewable without changing the default kernel.
+  P.defdirect("lua.list-append", 2, append, "LUA_LIST_APPEND")
+  P.defdirect("lua.list-map", 2, map, "LUA_LIST_MAP")
+  P.defdirect("lua.list-hash", 2, hash, "LUA_LIST_HASH")
+  P.defdirect("lua.string-proc-nl", 1, proc_nl, "LUA_STRING_PROC_NL")
+  P.defdirect("lua.string-str-to-bytes", 1, str_to_bytes, "LUA_STRING_STR_TO_BYTES")
   install("vector?", vector_q, 1)
   install("<-vector", vref, 2)
   install("vector->", vset, 3)

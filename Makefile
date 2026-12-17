@@ -35,7 +35,7 @@ test:
 certify:
 	SHEN_FASL=off $(LUA) run-kernel-tests.lua
 
-.PHONY: compose check-generated review-kernel check-compose
+.PHONY: compose check-generated compose-list-strings check-list-strings review-kernel check-compose
 
 compose: check-compose
 	@tools/compose-kernel.sh build
@@ -45,6 +45,14 @@ check-compose:
 
 check-generated: check-compose
 	@tools/compose-kernel.sh check
+
+# M4 is opt-in and deliberately has a separate artifact/checksum.
+compose-list-strings:
+	@tools/compose-list-strings.sh build
+
+check-list-strings:
+	@tools/check-compose-m4.sh
+	@tools/compose-list-strings.sh check
 
 review-kernel:
 	@test -n "$(OLD)" -a -n "$(NEW)" || { echo "set OLD and NEW to source directories" >&2; exit 2; }
