@@ -37,6 +37,22 @@ if here == "" then here = "./" end
 if arg[1] == "--child" then
   package.path = here .. "?.lua;" .. package.path
   local shen = require("shen")
+  -- Modified fixtures must fail the whole-tree boot guard. To exercise
+  -- the native checker's separate defun checks, install the engine explicitly
+  -- after KL loading and before signature collection in these children only.
+  local P = shen.prims
+  if os.getenv("SHEN_KL_DIR") then
+    local initialise = P.initialise
+    P.initialise = function(...)
+      assert(P.KERNEL_SOURCE_TRUSTED == false, "fixture unexpectedly trusted")
+      assert(not package.loaded.prolog_engine or not package.loaded.prolog_engine.P,
+             "custom boot unexpectedly installed the native engine")
+      if os.getenv("SHEN_TYPECHECK_NATIVE") ~= "off" then
+        require("prolog_engine").install(P)
+      end
+      return initialise(...)
+    end
+  end
   shen.boot{ quiet = true }
   local R = require("runtime")
   local TN = require("typecheck_native")
@@ -145,6 +161,10 @@ local KERNEL_FILES = {
   "init", "load", "macros", "prolog", "reader", "sequent", "stlib", "sys",
   "t-star", "toplevel", "track", "types", "writer", "yacc",
 }
+local version = require("kernels").select()
+if version == "43.8" or require("kernels").find(version).fingerprint then
+  table.insert(KERNEL_FILES, "extension-source-positions")
+end
 -- a kernel dir: the vendored files, with `edits[name] = function(src) -> src`
 local function kernel(name, edits)
   local dir = tmp .. "/" .. name

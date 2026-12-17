@@ -32,7 +32,8 @@ check(e:find("overrides=", 1, true) ~= nil and not e:find("overrides=0", 1, true
 local m = run(modified)
 check(m:find("trusted=false", 1, true) ~= nil, "modified custom kernel is untrusted")
 check(m:find("overrides=0", 1, true) ~= nil, "modified custom kernel disables overrides")
-if K == "43.8" or K == "43.9" then
+check(m:find("prolog=false", 1, true) ~= nil, "modified kernel disables native engine")
+if K == "43.8" or require("kernels").find(K).fingerprint then
   local ext = assert(io.open(exact .. "/extension-source-positions.kl", "ab"))
   ext:write("\n"); ext:close()
   check(run(exact):find("trusted=false", 1, true), "source positions drift detected")
