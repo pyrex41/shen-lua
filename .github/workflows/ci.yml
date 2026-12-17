@@ -70,3 +70,23 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y luajit
       - run: make check-generated
+
+  bifrost-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: pyrex41/bifrost
+          ref: 6e053013526473e9b81532785be2cdb35b1f984a
+          path: .bifrost
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .bifrost/go.mod
+          cache: false
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - run: go build -o "$RUNNER_TEMP/bifrost" .
+        working-directory: .bifrost
+      - run: BIFROST="$RUNNER_TEMP/bifrost" tools/check-bifrost.sh

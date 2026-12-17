@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "shen-lua",
+  "groups": [
+    {
+      "source": "sources",
+      "files": ["load.shen"],
+      "layers": ["port/kernel"],
+      "only_changed": true,
+      "reindent": true
+    }
+  ]
+}
