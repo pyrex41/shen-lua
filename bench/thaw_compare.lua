@@ -5,7 +5,7 @@ local shen = require("shen")
 shen.boot{quiet=true}
 local P = shen.prims
 local R = shen.runtime
-local thunk = P.BIND(function(a, b, c) return a + b + c end, 1, 2, 3)
+local thunk = P.ENV.BIND(function(a, b, c) return a + b + c end, 1, 2, 3)
 local function run(n)
   local v = 0
   local t0 = os.clock()
