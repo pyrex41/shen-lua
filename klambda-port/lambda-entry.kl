@@ -1,0 +1,1 @@
+(defun shen.lambda-entry (V1) (lua.lambda-entry V1))

@@ -21,6 +21,8 @@ if [ "$1" = review ]; then
   compose --review-against "$2"
   "$host" shen-compose --source "$src" --file sys.shen --file declarations.shen \
     --layer "$root/port/kernel/dictionaries" --only-changed --reindent --review-against "$2"
+  "$host" shen-compose --source "$src" --file declarations.shen \
+    --layer "$root/port/kernel/lambda-entry" --only-changed --reindent --review-against "$2"
   exit
 fi
 SHEN_KERNEL=43.9 SHEN_KERNEL_CACHE="$tmp" sh tools/kernel-deps.sh
@@ -60,4 +62,30 @@ else
   cp "$tmp/lua.kl" klambda-port/overrides.kl
   cp "$tmp/dictionaries.kl" klambda-port/dictionaries.kl
   (cd klambda-port && shasum -a 256 overrides.kl dictionaries.kl > generated.sha256)
+fi
+
+mkdir "$tmp/lambda-out"
+compose_lambda() {
+  "$host" shen-compose --source "$src" --file declarations.shen \
+    --layer "$root/port/kernel/lambda-entry" --only-changed --reindent "$@"
+}
+compose_lambda --output "$tmp/lambda-out"
+compose_lambda --output "$tmp/lambda-out" --check
+cp "$tmp/lambda-out/declarations.shen" "$tmp/lambda.shen"
+cp "$tmp/lambda.shen" "$tmp/overrides.shen"
+(cd "$tmp" && SHEN_KERNEL=43.9 SHEN_KL_DIR="$root/klambda/43.9" \
+ SHEN_FASL=off SHEN_PROLOG_NATIVE=off "$root/bin/shen" "$root/tools/lower.shen")
+mv "$tmp/overrides.kl" "$tmp/lambda-entry.kl"
+if [ "$1" = check ]; then
+  cmp "$tmp/lambda-entry.kl" klambda-port/lambda-entry.kl
+  (cd "$tmp" && "$host" shen-jit script "$root/tools/lower.shen")
+  cmp "$tmp/lambda-entry.kl" "$tmp/overrides.kl"
+else
+  cp "$tmp/lambda-entry.kl" klambda-port/lambda-entry.kl
+fi
+
+if [ "$1" = check ]; then
+  (cd klambda-port && shasum -a 256 -c generated.sha256)
+else
+  (cd klambda-port && shasum -a 256 overrides.kl dictionaries.kl lambda-entry.kl > generated.sha256)
 fi

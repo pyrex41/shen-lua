@@ -1108,6 +1108,10 @@ function P.install_native_lambda_entry()
     if type(ar) ~= "number" or ar <= 0 or ar ~= math.floor(ar) then return NIL end
     return cons(name, curried(name, ar, {}))
   end
+  -- Compose layers call the same immutable Lua implementation directly.
+  -- The public kernel entry remains late-bound in F for callers that obtain
+  -- it as a value or redefine the kernel function.
+  P.defdirect("lua.lambda-entry", 1, lambda_entry, "LUA_LAMBDA_ENTRY")
   F["shen.lambda-entry"] = lambda_entry
   FA[lambda_entry] = 1
   NATIVE_LAMBDA_ENTRY = true

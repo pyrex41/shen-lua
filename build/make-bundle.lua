@@ -31,6 +31,7 @@ local KERNEL_VERSION = require("kernels").select()
 local KLDIR = root .. "/klambda/" .. KERNEL_VERSION
 local composed = nil
 local composed_dictionaries = nil
+local composed_lambda_entry = nil
 if KERNEL_VERSION == "43.9" then
   local path = root .. "/klambda-port/overrides.kl"
   local fh = assert(io.open(path, "rb"))
@@ -39,6 +40,9 @@ if KERNEL_VERSION == "43.9" then
   local dfh = assert(io.open(root .. "/klambda-port/dictionaries.kl", "rb"))
   composed_dictionaries = assert(dfh:read("*a"))
   dfh:close()
+  local lfh = assert(io.open(root .. "/klambda-port/lambda-entry.kl", "rb"))
+  composed_lambda_entry = assert(lfh:read("*a"))
+  lfh:close()
 end
 
 local function read_file(path)
@@ -127,6 +131,7 @@ emit("\nlocal KERNEL = " .. quote(blob) .. "\n")
 emit(("local KERNEL_VERSION = %q\n"):format(KERNEL_VERSION))
 emit("local COMPOSED_OVERRIDES = " .. (composed and quote(composed) or "nil") .. "\n")
 emit("local COMPOSED_DICTIONARIES = " .. (composed_dictionaries and quote(composed_dictionaries) or "nil") .. "\n")
+emit("local COMPOSED_LAMBDA_ENTRY = " .. (composed_lambda_entry and quote(composed_lambda_entry) or "nil") .. "\n")
 
 emit([[
 
@@ -151,6 +156,7 @@ P.KERNEL_CACHE_DATA = KERNEL   -- boot.load_kernel() takes the embedded path
 P.KL_SOURCES = kl              -- source fallback for a foreign LuaJIT
 P.COMPOSED_OVERRIDES = COMPOSED_OVERRIDES
 P.COMPOSED_DICTIONARIES = COMPOSED_DICTIONARIES
+P.COMPOSED_LAMBDA_ENTRY = COMPOSED_LAMBDA_ENTRY
 return require("shen")
 ]])
 
