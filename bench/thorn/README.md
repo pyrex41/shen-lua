@@ -1,21 +1,26 @@
-# THORN PR28 compatibility experiment
+# THORN Steamroller experiment
 
-This directory contains an opt-in probe for the optional THORN specialization
-from shen-jit PR 28. It deliberately does not install shen-jit primitives into
-the default runtime. The probe loads the pinned upstream sources and reports
-the first missing capability, or runs the specialized query when the host
-provides the complete capability set.
-
-Run from the repository root with a clean copy of the PR sources.
+Use a clean shen-jit checkout at PR 28 commit
+`13c5eca21ee29ffe6ce2c75edf09e4a0cf5ba6ae` with
+`.deps/kernel/lib/thorn` populated from 43.9. From the shen-lua root run
 
 ```sh
-SHEN_THORN_ROOT=/path/to/shen-jit-pr28 \
-  luajit bench/thorn/pr28_probe.lua \
-  "$SHEN_THORN_ROOT/.deps/kernel/lib/thorn/Problems/schubert.shen"
+SHEN_THORN_ROOT=../shen-jit-thorn python3 bench/thorn/compare.py
 ```
 
-Set `SHEN_PROLOG_NATIVE=off` to compare the portable fallback. The probe
-requires the specialized host operations used by PR 28, including
-`shen-jit.function`, `shen-jit.same?`, `shen-jit.dict-find`, `shen-jit.deref=`
-and `shen-jit.reserve-pvars`. Missing operations are reported as an explicit
-deferred result. A partial adapter is never substituted for them.
+The driver rotates five orders in fresh processes. It times the inner search
+reported by THORN, excluding loading and specialization. It deletes the previous
+proof before each run, requires 5,088,693 logical inferences, and checks the full
+proof against the Wasm reference after bijectively renaming generated c/f/x
+identifiers by first occurrence. The installer consumes different numbers of
+gensyms between database creation and query construction. All other text,
+including Var numbers and proof steps, must match.
+
+The Lua probe is private to the benchmark process. It adapts the ten operations
+needed by this problem, binds literal Lua functions in generated KL under
+private symbols, and snapshots the lambda property separately from the direct
+binding because Lua optimizes `fn`. Both upstream identity guards still run.
+The probe checks activation inside search and requires positive hits and
+cache release for the cached variant. It makes no general compatibility claim
+for integer ranges, pvar management, other databases or impure goals.
+No upstream source is modified. Never load the probe into an application.
