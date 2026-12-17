@@ -4,6 +4,10 @@
 local M = {}
 local MOD = 65536
 local U32 = 4294967296
+-- LuaJIT stores Shen numbers as IEEE-754 doubles.  This is the largest
+-- signed integer for which every value is representable, even though the
+-- word implementation itself remains exact over all 64 bits.
+M.MAX_EXACT_FIXNUM = 9007199254740991
 
 local function valid(w)
   return type(w) == "table" and w[1] and w[2] and w[3] and w[4]
@@ -15,7 +19,7 @@ local function norm(w)
 end
 
 local function from_number(n)
-  if type(n) ~= "number" or n ~= math.floor(n) or n < -9007199254740991 or n > 9007199254740991 then
+  if type(n) ~= "number" or n ~= math.floor(n) or n < -M.MAX_EXACT_FIXNUM or n > M.MAX_EXACT_FIXNUM then
     error("word.of: expected an exact fixnum", 2)
   end
   local w = {}
@@ -45,7 +49,9 @@ function M.of(n) return from_number(n) end
 function M.to_fixnum(w)
   if not valid(w) then error("word.to-fixnum: expected a word", 2) end
   local n = to_signed(w)
-  if n < -9007199254740991 or n > 9007199254740991 then error("word.to-fixnum: overflow", 2) end
+  if n < -M.MAX_EXACT_FIXNUM or n > M.MAX_EXACT_FIXNUM then
+    error("word.to-fixnum: overflow (LuaJIT exact fixnum limit is 2^53-1)", 2)
+  end
   return n
 end
 function M.to_float(w)
