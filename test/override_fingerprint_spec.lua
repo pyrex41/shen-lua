@@ -24,6 +24,22 @@ for name, e in pairs(ov) do
 end
 check(registered >= 90, "all host installs are registered (found " .. registered .. ")")
 
+-- The checked-in manifest is a review baseline.  A changed kernel body,
+-- override set or dependency fingerprint changes this exact text and fails
+-- until the corresponding review updates the baseline deliberately.
+if rawget(_G, "jit") then
+  local version = require("kernels").select()
+  local function slurp(path)
+    local f = assert(io.open(path, "r")); local s = f:read("*a"); f:close(); return s
+  end
+  local root_abs = here:sub(1, 1) == "/" and here or ((os.getenv("PWD") or ".") .. "/" .. here)
+  local cmd = "SHEN_KERNEL=" .. version .. " luajit " .. root_abs
+    .. "scripts/override-fingerprints.lua | tail -n +2"
+  local h = assert(io.popen(cmd, "r")); local generated = h:read("*a") or ""; h:close()
+  local baseline = slurp(root_abs .. "test/fixtures/override-manifest-" .. version .. ".txt")
+  check(generated == baseline, "override manifest matches committed " .. version .. " baseline")
+end
+
 -- These pure operations have no global or stream state. Compare the native
 -- entry against the kernel entry over boundary-shaped values and malformed
 -- inputs. Errors are part of the observable result.
@@ -68,6 +84,35 @@ for name, rows in pairs(cases) do
   end
 end
 
+-- Reader residue must retain the original list tail object.  This identity is
+-- consumed by source-position and reader error handling.
+do
+  local e = ov["shen.<s-exprs>"]
+  if e and e.original then
+    local function bytes(s)
+      local out = NIL
+      for i = #s, 1, -1 do out = R.cons(s:byte(i), out) end
+      return out
+    end
+    local input = bytes("(a) b")
+    local native_forms = e.native(input)
+    local native_tail = P.GLOBALS["shen.*residue*"]
+    local function has_tail(list, target)
+      while R.is_cons(list) do
+        if list == target then return true end
+        list = list[2]
+      end
+      return list == target
+    end
+    check(has_tail(input, native_tail), "native reader residue preserves input tail identity")
+    local input2 = bytes("(a) b")
+    local original_forms = e.original(input2)
+    local original_tail = P.GLOBALS["shen.*residue*"]
+    check(has_tail(input2, original_tail), "kernel reader residue preserves input tail identity")
+    check(equal(native_forms, original_forms), "native reader forms match kernel forms")
+  end
+end
+
 -- Every captured original is either covered above or has a documented reason
 -- for exclusion. Stateful stream, dictionary, Prolog and compiler entry
 -- points require protocol-specific fixtures and are covered by their focused
@@ -89,18 +134,31 @@ local excluded = {
   ["intersection"]="list protocol", ["occurrences"]="list protocol", ["subst"]="list protocol",
   ["mapcan"]="higher-order callback", ["shen.rep-X"]="recursive tree protocol",
   ["vector"]="vector protocol", ["vector->"]="vector protocol", ["<-vector"]="vector protocol",
+  ["string->symbol"]="symbol interning", ["not"]="boolean protocol", ["thaw"]="continuation protocol",
+  ["shen.parameters"]="global parameter state", ["set"]="boot FASL recorder wrapper",
+  ["shen.cons-form"]="reader protocol", ["limit"]="vector protocol", ["shen.<-out"]="output stream",
+  ["shen.analyse-symbol?"]="reader protocol", ["shen.length-h"]="list protocol", ["shen.<s-exprs>"]="reader protocol",
+  ["shen.mod"]="numeric boundary protocol", ["shen.compile-prolog"]="compiler state",
+  ["shen.process-synonyms"]="boot FASL recorder wrapper", ["vector?"]="vector protocol",
+  ["shen.+string?"]="string protocol", ["shen.record-macro"]="boot FASL recorder wrapper",
+  ["shen.pvar?"]="Prolog vector", ["shen.ccons?"]="reader protocol", ["shen.unlocked?"]="Prolog state",
+  ["declare"]="boot FASL recorder wrapper", ["gensym"]="global gensym state",
+  ["shen.unprotect"]="structured value protocol", ["shen.find-free-vars"]="compiler tree protocol",
+  ["shen.in->"]="input stream", ["shen.comb"]="compiler tree protocol", ["shen.hds=?"]="structured value protocol",
+  ["shen.alphanums?"]="reader protocol", ["shen.analyse-variable?"]="reader protocol",
+  ["shen.proc-nl"]="reader protocol", ["@s"]="string protocol", ["shen.<singleline>"]="reader protocol",
+  ["shen.<multiline>"]="reader protocol", ["shen.<strcontents>"]="reader protocol",
+  ["shen.<alphanums>"]="reader protocol", ["shen.byte->digit"]="reader protocol",
+  ["bound?"]="Prolog state", ["shen.digit?"]="reader protocol", ["shen.uppercase?"]="reader protocol",
+  ["shen.lowercase?"]="reader protocol", ["shen.misc?"]="reader protocol", ["shen.alpha?"]="reader protocol",
+  ["shen.extract-vars"]="compiler tree protocol", ["boolean?"]="boolean protocol",
+  ["shen.reverse-help"]="list protocol", ["shen.<whitespaces>"]="reader protocol",
+  ["@p"]="tuple protocol", ["fst"]="tuple protocol", ["snd"]="tuple protocol",
+  ["tuple?"]="tuple protocol", ["variable?"]="reader protocol", ["hdstr"]="string protocol",
 }
 for name, e in pairs(ov) do
   if e.original and not cases[name] then
-    local reason = excluded[name]
-    if not reason and name:find("^shen%.<") then reason = "reader protocol" end
-    if not reason and (name == "declare" or name == "set" or name:find("record")
-       or name:find("compile%-prolog") or name:find("process%-synonyms")) then
-      reason = "boot/compiler state"
-    end
-    if not reason and name:find("^shen%.") then reason = "kernel state or structured value protocol" end
-    if not reason then reason = "kernel error and boundary protocol" end
-    check(reason ~= nil, name .. " has a reasoned differential exclusion")
+    check(excluded[name] ~= nil, name .. " has a reasoned differential exclusion")
   end
 end
 
