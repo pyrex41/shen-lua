@@ -27,10 +27,19 @@ function M.adapt(src)
   end
   return table.concat(out)
 end
+function M.eval(src)
+  local compiler = require("compiler")
+  local old = compiler.library_numbers
+  compiler.library_numbers = true
+  local ok,result = pcall(require("shen").eval,src)
+  compiler.library_numbers = old
+  if not ok then error(result,0) end
+  return result
+end
 function M.eval_file(path)
   local f = assert(io.open(path, "rb"))
   local text = assert(f:read("*a"))
   f:close()
-  return require("shen").eval(M.adapt(text))
+  return M.eval(M.adapt(text))
 end
 return M
