@@ -1,0 +1,39 @@
+name: PUC Lua certification
+
+on:
+  schedule:
+    - cron: '27 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/puc.yml'
+      - 'kernels.lua'
+      - 'run-kernel-tests.lua'
+
+permissions:
+  contents: read
+
+jobs:
+  certify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lua: ['lua5.1', 'lua5.4']
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y "${{ matrix.lua }}"
+      - name: Check runner failure exits and certify every shipped kernel
+        env:
+          LUA: ${{ matrix.lua }}
+        run: |
+          versions=$("$LUA" -e 'for _, k in ipairs(require("kernels").list) do print(k.version) end')
+          test -n "$versions"
+          for version in $versions; do
+            export SHEN_KERNEL="$version"
+            "$LUA" test/certify_spec.lua
+            make certify LUA="$LUA"
+          done
