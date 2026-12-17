@@ -56,7 +56,7 @@ def run_checked(argv, **kwargs):
                            f"stderr:\n{(p.stderr or '')[-4000:]}")
     return p
 
-def repo_meta(root):
+def repo_meta(root, impl=None):
     """Return stable provenance for one side of an A/B run."""
     def git(*args):
         try:
@@ -68,20 +68,25 @@ def repo_meta(root):
                                               stderr=subprocess.STDOUT).strip()
     except (OSError, subprocess.CalledProcessError):
         lua_version = None
+    side_tuning = os.environ.get("PERF_%s_JIT_TUNING" % (impl.upper())) if impl else None
+    effective_tuning = side_tuning or os.environ.get("SHEN_JIT_TUNING", "default")
     return {
         "commit": git("rev-parse", "HEAD"),
         "lua": lua_version,
         "kernel": os.environ.get("SHEN_KERNEL", "default"),
         "jit_opt": os.environ.get("SHEN_JIT_OPT", "default"),
-        "jit_tuning": os.environ.get("SHEN_JIT_TUNING", "default"),
+        "jit_tuning": effective_tuning,
         "jit_options_effective": (["sizemcode=2048", "maxmcode=131072",
                                     "maxtrace=8000", "maxside=400"] +
                                    (["hotloop=500", "hotexit=100"]
-                                    if os.environ.get("SHEN_JIT_TUNING") == "hot" else [])),
+                                    if effective_tuning == "hot" else [])),
     }
 
 def env(impl, extra=None):
     e = dict(os.environ, SHEN_KERNEL_CACHE=f"{B}/kc.{impl}.bin", SHEN_FASL_DIR=f"{B}/fasl.{impl}")
+    tuning = os.environ.get("PERF_%s_JIT_TUNING" % impl.upper())
+    if tuning:
+        e["SHEN_JIT_TUNING"] = "" if tuning == "default" else tuning
     e.update(extra or {}); return e
 def rec(suite, impl, key, val, **kw):
     row = dict(suite=suite, impl=impl, key=key, val=val, **kw)
@@ -99,10 +104,11 @@ def write_history(series):
     machine = re.sub(r"[^A-Za-z0-9_.-]+", "_", machine)
     series = re.sub(r"[^A-Za-z0-9_.-]+", "_", series)
     for impl, root in ROOTS.items():
-        meta = repo_meta(root)
+        meta = repo_meta(root, impl)
         commit = meta["commit"] or "unknown"
+        variant = re.sub(r"[^A-Za-z0-9_.-]+", "_", meta["jit_tuning"])
         out = os.path.join(root, "perf-history", "runs", machine, series,
-                           f"{commit}.json")
+                           f"{commit}-{impl}-{variant}.json")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         payload = {
             "schema": 1,
@@ -129,7 +135,8 @@ def shen_file(suite, impl, path, cwd, extra=None, digest=False):
         m = re.match(r"^([^:|]+): ([0-9.eE-]+)", line)
         if m: rec(suite, impl, m.group(1).strip(), float(m.group(2)))
     record_trace(impl, p.stdout + p.stderr)
-    rec(suite, impl, "process CPU (user+sys)", cpu)
+    if os.environ.get("PERF_TRACE_ONLY") != "1":
+        rec(suite, impl, "process CPU (user+sys)", cpu)
     if digest:
         rec(suite, impl, "stdout md5", hashlib.md5(p.stdout.encode()).hexdigest()[:10], text=True,
             allpass=("ALL PASS" in p.stdout))
@@ -138,7 +145,8 @@ def cmd(suite, impl, key, argv, cwd, extra=None, parse=None):
     p = run_checked(trace_argv(argv), cwd=cwd, env=env(impl, extra), capture_output=True, text=True)
     r1 = os.times()
     cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
-    rec(suite, impl, key + " wall", time.time() - t0); rec(suite, impl, key + " CPU", cpu)
+    if os.environ.get("PERF_TRACE_ONLY") != "1":
+        rec(suite, impl, key + " wall", time.time() - t0); rec(suite, impl, key + " CPU", cpu)
     if parse: parse(p.stdout + p.stderr)
     record_trace(impl, p.stdout + p.stderr)
     return p
@@ -185,4 +193,6 @@ if __name__ == "__main__":
                     shen_file("urdr " + s, impl, f"shen/tests/{s}/run-tests.shen", URDR_DIR, digest=True)
             elif which == "deep":
                 shen_file("deep", impl, f"{HERE}/deep.shen", HERE)
+            elif which == "sustained":
+                cmd("sustained", impl, "list builders", ["luajit", "bench/list_builders_ab.lua", "3"], ROOTS[impl])
     write_history(os.environ.get("PERF_SERIES", which))
