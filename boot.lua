@@ -339,6 +339,7 @@ end
 local function cache_key()
   local h = fnv1a(jit and (jit.version .. jit.arch) or _VERSION)
   h = fnv1a(CACHE_FORMAT .. table.concat(FILES, ","), h)
+  if os.getenv("SHEN_TRAP_FACTORY") == "on" then h = fnv1a("trap-factory", h) end
   -- codegen switches that change compiled output (compiler.lua): each is read as
   -- "off" or not there, so a cache built one way is not reused the other way
   for _, sw in ipairs({ "SHEN_TRMC", "SHEN_UNCURRY", "SHEN_HOIST_LAMBDA", "SHEN_SINK_COUNT", "SHEN_FREEZE_CONT" }) do
@@ -541,7 +542,9 @@ local function kernel_key()
     if P.KERNEL_CACHE_DATA then
       -- single-file bundle: no .kl files on disk; the embedded blob captures
       -- everything that determines codegen, so its hash is the kernel key.
-      k = bit.tohex(fnv1a(P.KERNEL_CACHE_DATA))
+      local hash = fnv1a(P.KERNEL_CACHE_DATA)
+      if os.getenv("SHEN_TRAP_FACTORY") == "on" then hash = fnv1a("trap-factory", hash) end
+      k = bit.tohex(hash)
     else
       k, sources = cache_key()
     end
