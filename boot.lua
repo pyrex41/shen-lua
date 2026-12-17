@@ -838,9 +838,9 @@ local function load_composed_dictionary_overrides()
   if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_DICTIONARIES") then
     return false
   end
-  local path = os.getenv("SHEN_COMPOSED_DICTIONARIES")
-              or (KLDIR .. "../../klambda-port/dictionaries.kl")
-  local source = read_file(path)
+  local explicit = os.getenv("SHEN_COMPOSED_DICTIONARIES")
+  local path = explicit or (KLDIR .. "../../klambda-port/dictionaries.kl")
+  local source = explicit and read_file(path) or P.COMPOSED_DICTIONARIES or read_file(path)
   if not source then error("cannot open composed dictionary overrides: " .. path, 0) end
   for _, form in ipairs(R.read_all(source)) do
     local chunk = P.load_chunk(C.compile_top(form), "@compose/dictionaries.kl")
