@@ -76,6 +76,9 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           python3 scripts/check-library-arithmetic.py
           export SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off
+          luajit scripts/check-upstream.lua io
+          luajit scripts/check-upstream.lua bytes-portable
+          luajit scripts/check-upstream.lua buffer-portable
           luajit scripts/check-library-kinds.lua
           luajit scripts/check-upstream.lua prop
           luajit scripts/check-upstream.lua egraph

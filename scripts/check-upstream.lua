@@ -2,6 +2,10 @@
 -- failures without signalling an error, so check both counters explicitly.
 local name = assert(arg[1], "expected a fixture name")
 local clients = {
+  io = {modules={"io"},prefix="io-test",plain=true,total=117},
+  ["bytes-portable"] = {modules={"bytes","buffer"},prefix="bytes",total=1640},
+  buffer = {modules={"cursor"},prefix="buffer-test",total=100},
+  ["buffer-portable"] = {modules={"cursor"},prefix="buffer-test",total=99},
   grammar = {modules={"grammar"}, prefix="grammar-test", total=91, plain=true},
   prop = {modules={"prop/smt"}, prefix="prop-test", total=68},
   regex = {modules={"regex"}, prefix="rx-test", total=111},
@@ -36,7 +40,28 @@ local function run()
     end)
     shen.eval("(put io.read-file arity 2)")
   end
-  if name == "regex-portable" then
+  if name == "buffer-portable" then
+    local f = assert(io.open("vendor/shen-jit-v0.20/tests/buffer.shen","rb"))
+    local src = f:read("*a")
+    f:close()
+    local first = assert(src:find("(define buffer-test.tests-arity?",1,true))
+    local last = assert(src:find("append-string! appends",first,true))
+    print("DEFERRED shen-jit.code bytecode inspection")
+    local reader = require("port.library_reader")
+    reader.eval(reader.adapt(src:sub(1,first-1)..src:sub(assert(src:sub(1,last):match(".*()\n")))))
+  elseif name == "bytes-portable" then
+    shen.eval("(tc +)")
+    fixture("bytes_typed")
+    shen.eval("(tc -)")
+    local f = assert(io.open("vendor/shen-jit-v0.20/tests/bytes_checks.shen","rb"))
+    local src = f:read("*a")
+    f:close()
+    local first = assert(src:find("A class written with constants",1,true))
+    local last = assert(src:find('(output "~A passed',first,true))
+    print("DEFERRED bytes isolate assertion")
+    local reader = require("port.library_reader")
+    reader.eval(reader.adapt(src:sub(1,first-1).."\n"..src:sub(last)))
+  elseif name == "regex-portable" then
     -- Section 9 is the single isolate-only assertion in this pinned file.
     -- Keep the full fixture available separately and verify the exact count.
     local f = assert(io.open("vendor/shen-jit-v0.20/tests/regex.shen", "rb"))
@@ -46,13 +71,14 @@ local function run()
     local last = assert(src:find("10. Classes, escapes", first, true))
     print("DEFERRED regex section 9 (isolate runtime)")
     shen.eval(src:sub(1, first-1) .. src:sub(last))
-  elseif name == "grammar" then
+  elseif name == "grammar" or name == "io" then
     P.GLOBALS["*home-directory*"] = "vendor/shen-jit-v0.20/"
     fixture(name)
   else
     fixture(name)
   end
   local function count(key)
+    if name == "bytes-portable" then return assert(P.GLOBALS["*bytes-"..key.."*"]) end
     return assert(P.GLOBALS[client.prefix .. "." .. (client.plain and key or "*"..key.."*")])
   end
   local passed, failed = count("passed"), count("failed")

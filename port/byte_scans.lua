@@ -75,6 +75,18 @@ function M.unhex_mut(to,idx,b,at,ending)
 end
 function M.decimal(b,at,ending,limit)
   check(b,at,ending); if at>=ending then return -1 end
+  local E = require("port.exact_fixnum")
+  if E.is_box(limit) then
+    local tens,units = E.quotient(limit,10),E.remainder(limit,10)
+    local value = 0
+    for i=at,ending-1 do
+      local d = byte(b,i)-48
+      if d<0 or d>9 then return -1 end
+      if E.lt(tens,value) or (value==tens and d>units) then return -2 end
+      value = E.add(E.mul(value,10),d)
+    end
+    return value
+  end
   local tens=math.floor(limit/10); local units=limit%10; local v=0
   for i=at,ending-1 do local d=byte(b,i)-48; if d<0 or d>9 then return -1 end; if v>tens or (v==tens and d>units) then return -2 end; v=v*10+d end
   return v

@@ -128,3 +128,8 @@ cda05b3416086bd40d969610e790fcba907d3f603c5a735aa604cd23541ae43e  vendor/shen-ji
 5e12c841dde62c5e27ef6b0f81aab594d39dafefef21953cd15e9113f0618e35  vendor/shen-jit-v0.20/words.shenmod
 8c7d2c24faf78744b7b12b5dd1c8222ea2e95c99ce0853817dd2a8eeae4ea2f3  vendor/shen-jit-v0.20/egraph/smt.shen
 338fc1d06b5eb5e6fb86a1a5f79a4cad1f64a5b00e06f7fcb9d3a31a3a7439f9  vendor/shen-jit-v0.20/egraph/smt.shenmod
+820344f8949401b60536aab4cc61a3ef9bd56f7deef31dcbed221a98fe433b3f  vendor/shen-jit-v0.20/tests/io.shen
+26c1f3ed29280a2b9a02a7cbe71f3cc9de769ff3b7f650c5af4c641ad71c2ab7  vendor/shen-jit-v0.20/tests/result_helpers.shen
+6e8c13fded4ff9c4ae5a4e03a6321e37dcd5eed55eae5f629d84207e0efa9ddf  vendor/shen-jit-v0.20/cursor.shen
+d6f920515bf6f07eb7446e7bd2d08920441c6f35b5a98179f2a48ac9a6bff706  vendor/shen-jit-v0.20/cursor-typed.shen
+b1a0bd0863221c6d1639ee9568c908c540b39e5306831453d387a36114513c90  vendor/shen-jit-v0.20/cursor.shenmod
