@@ -65,17 +65,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 169d9fab81473d16dd20a2096cb8ac9f6524bc12
+          path: .host
+          persist-credentials: false
+      - run: scripts/stage-439-clients.sh .host
       - run: sudo apt-get update && sudo apt-get install -y luajit
       - name: Verify sources and exercise the pinned 43.9 library host
         run: |
+          cd .host
           sha256sum -c vendor/shen-jit-v0.20/SHA256SUMS
-          cd "$RUNNER_TEMP"
-          curl -fsSL --max-time 120 --retry 2 https://github.com/Shen-Language/shen-sources/releases/download/shen-43.9/ShenOSKernel-43.9.tar.gz -o kernel.tar.gz
-          echo "c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d  kernel.tar.gz" | sha256sum -c -
-          tar -xzf kernel.tar.gz
-          cd "$GITHUB_WORKSPACE"
+          export SHEN_KERNEL=43.9 SHEN_TYPECHECK_NATIVE=require SHEN_FASL=off
+          sh tools/kernel-deps.sh
+          luajit scripts/check-type-locations.lua
+          SHEN_FASL=on luajit scripts/check-type-locations.lua
+          SHEN_FASL=on luajit scripts/check-type-locations.lua
           python3 scripts/check-library-arithmetic.py
-          export SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off
           luajit scripts/check-upstream.lua io
           luajit scripts/check-upstream.lua bytes-portable
           luajit scripts/check-upstream.lua buffer-portable
@@ -87,5 +93,5 @@ jobs:
           luajit scripts/check-library-boundary.lua
           luajit scripts/check-upstream.lua json
           luajit scripts/check-upstream.lua smt
-          SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off luajit scripts/check-library-sources.lua
-          SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off luajit scripts/check-upstream.lua regex-portable
+          luajit scripts/check-library-sources.lua
+          luajit scripts/check-upstream.lua regex-portable
