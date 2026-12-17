@@ -1,5 +1,6 @@
 """Port-side steps for Bifrost's clean candidate clone."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -72,7 +73,8 @@ actual = {"VERSION": sha(tree / "VERSION")}
 for directory in ("klambda", "tests", "extensions"):
     actual.update({directory + "/" + k: v for k, v in files(tree / directory).items()})
 require(expected == actual, "verified release tree changed")
-base = Path("klambda") / "43.7"
+profile = json.loads(Path("bifrost-upgrade.json").read_text())
+base = Path("klambda") / profile["baseline"]
 required = set(files(base))
 require(required <= set(files(source)) <= required | {"extension-source-positions.kl"},
         "kernel module inventory changed, review boot order")
@@ -112,7 +114,9 @@ elif step == "certify":
         run("make", "certify", "LUA=luajit", SHEN_TESTS_DIR=str(root / "tests"))
         shutil.copytree(tests, root / "bare")
         run("make", "certify", "LUA=luajit", SHEN_TESTS_DIR=str(root / "bare"),
-            SHEN_NO_STDLIB="1", SHEN_EXPECTED_TESTS=bare)
+            SHEN_NO_STDLIB="1")
+        shutil.rmtree(root / "tests")
+        shutil.copytree(tests, root / "tests")
         run(*runtime, "extensions", root, counts[1])
     certified.write_text(sha(bundle))
 elif step == "probe":

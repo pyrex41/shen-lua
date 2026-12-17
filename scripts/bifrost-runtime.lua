@@ -4,6 +4,9 @@ shen.boot {quiet=true}
 local P = shen.prims
 assert(P.F.version() == os.getenv("SHEN_KERNEL"), "bundle version mismatch")
 assert(P.KERNEL_CACHE_DATA or P.KL_SOURCES, "missing embedded kernel")
+local sigs, n = P.GLOBALS["shen.*sigf*"], 0
+while shen.runtime.is_cons(sigs) do n, sigs = n + 1, sigs[2] end
+assert(n == require("kernels").find(P.F.version()).sigf, "review signature inventory")
 local counts = assert(require("typecheck_native").dispatch_counts)
 local function run()
   if arg[2] == "extensions" then
