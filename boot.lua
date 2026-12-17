@@ -189,6 +189,56 @@ local function find_kldir()
 end
 local KLDIR = find_kldir() .. "/"
 P.KLDIR = KLDIR   -- resolved .kl directory (trailing /), for typecheck_native
+
+-- Native overrides are source-bound. A caller may provide SHEN_KL_DIR, but the
+-- compiled Lua implementations are admitted only for an exact copy of a
+-- kernel whose complete source set was qualified. This protects Prolog and
+-- the hand-ported typechecker as well as the ordinary prims.
+local SOURCE_FINGERPRINT_FILES = {
+  "core", "declarations", "dict", "extension-expand-dynamic",
+  "extension-features", "extension-launcher", "extension-namespaces",
+  "extension-programmable-pattern-matching", "extension-type-annotations",
+  "init", "load", "macros", "prolog", "reader", "sequent", "stlib",
+  "sys", "t-star", "toplevel", "track", "types", "writer", "yacc",
+}
+-- Drift detector for custom kernels. Products stay below 2^48 on Lua 5.1.
+-- SHA-256 release verification remains the provenance check.
+local VERIFIED_SOURCE_FINGERPRINT = {
+  ["43.4"] = "1ecd99a1",
+  ["43.7"] = "0f22106b",
+  ["43.8"] = "7288be7c",
+  ["43.9"] = "8b9a544a",
+}
+if KERNEL_VERSION == "43.8" or KERNEL_VERSION == "43.9" then
+  table.insert(SOURCE_FINGERPRINT_FILES, 9, "extension-source-positions")
+end
+local function source_fingerprint(dir)
+  local h = 2166136261
+  for _, name in ipairs(SOURCE_FINGERPRINT_FILES) do
+    local f = io.open(dir .. name .. ".kl", "rb")
+    if not f then return nil end
+    local s = f:read("*a"); f:close()
+    for i = 1, #name do h = (h * 65599 + name:byte(i)) % 4294967296 end
+    h = (h * 65599) % 4294967296
+    for i = 1, #s do h = (h * 65599 + s:byte(i)) % 4294967296 end
+    h = (h * 65599) % 4294967296
+  end
+  return string.format("%08x", h)
+end
+local custom_dir = os.getenv("SHEN_KL_DIR")
+local observed_source_fingerprint
+if custom_dir and custom_dir ~= "" then
+  observed_source_fingerprint = source_fingerprint(KLDIR)
+else
+  -- Installed kernels and embedded bundles are verified at build time.
+  observed_source_fingerprint = VERIFIED_SOURCE_FINGERPRINT[KERNEL_VERSION]
+end
+P.KERNEL_SOURCE_FINGERPRINT = observed_source_fingerprint
+P.KERNEL_SOURCE_TRUSTED = observed_source_fingerprint ~= nil
+  and observed_source_fingerprint == VERIFIED_SOURCE_FINGERPRINT[KERNEL_VERSION]
+if not P.KERNEL_SOURCE_TRUSTED then
+  io.stderr:write("shen-lua: native overrides disabled for unverified kernel source ", KLDIR, "\n")
+end
 -- Boot order, the same for every vendored kernel (community shen-sources line).
 -- Every 43.1 .kl file is pure defuns: no module has load-time side effects, so
 -- the order below (upstream make.shen's module order, then the booted
@@ -273,7 +323,7 @@ local function fnv1a(s, h)
   local bxor, lshift, tobit, byte = bit.bxor, bit.lshift, bit.tobit, string.byte
   for i = 1, #s do
     h = bxor(h, byte(s, i))
-    -- h = h * 16777619 in 32-bit (2^24 + 2^8 + 2^7 + 2^4 + 2^1 + 1):
+    -- h = h * 65599 in 32-bit (2^24 + 2^8 + 2^7 + 2^4 + 2^1 + 1):
     -- a direct multiply overflows the double-exact range under bit.band.
     h = tobit(h + lshift(h, 1) + lshift(h, 4) + lshift(h, 7) + lshift(h, 8) + lshift(h, 24))
   end
@@ -510,6 +560,7 @@ end
 
 -- Native overrides, installed after the compiled KL defuns are all in F.
 local function install_native_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return end
   -- shen.lambda-entry without a KL->Lua compile per entry: every
   -- update-lambda-table (each `define`, and the 326 stdlib arities that
   -- (stlib.initialise-arities) registers at boot) builds one.
@@ -809,6 +860,7 @@ local function composed_override_path()
 end
 
 local function load_composed_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return false end
   local source = P.COMPOSED_OVERRIDES
   local path
   if not source then
@@ -833,6 +885,7 @@ end
 -- captured each compiled-KL fallback. This keeps 43.4/43.7 and custom kernels
 -- unchanged, and lets JIT-off users retain the old path unless requested.
 local function load_composed_dictionary_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return false end
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_DICTIONARIES") ~= "1" then return false end
   if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_DICTIONARIES") then
@@ -853,6 +906,7 @@ end
 -- Reader wrappers are a separate, opt-in family. Keep custom kernel paths
 -- native unless an explicitly supplied composed artifact is requested.
 local function load_composed_reader_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return false end
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_READER") ~= "1" then return false end
   if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_READER") then
@@ -875,6 +929,7 @@ end
 -- SHEN_KL_DIR internally; custom kernel trees remain native unless an
 -- explicit artifact is supplied.
 local function load_composed_list_string_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return false end
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_LIST_STRINGS") ~= "1" then return false end
   local explicit = os.getenv("SHEN_COMPOSED_LIST_STRINGS")
@@ -898,6 +953,7 @@ end
 -- the generated source in P.COMPOSED_PROLOG; source-tree runs read the pinned
 -- generated file beside klambda-port.
 local function load_composed_prolog_overrides()
+  if not P.KERNEL_SOURCE_TRUSTED then return false end
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_PROLOG") ~= "on" then return false end
   if os.getenv("SHEN_KL_DIR") then return false end
@@ -922,6 +978,7 @@ end
 -- native installer before this layer runs. Bundles carry the generated bytes
 -- in P.COMPOSED_LAMBDA_ENTRY, while stock checkouts read the sibling file.
 local function load_composed_lambda_entry()
+  if not P.KERNEL_SOURCE_TRUSTED then return false end
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_LAMBDA_ENTRY") ~= "1" then return false end
   if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_LAMBDA_ENTRY") then
@@ -1409,7 +1466,7 @@ local function install_fasl()
   --                       *datatypes*, process-synonyms' *synonyms*, ...)
   local function wrap_recorded(fname, mk)
     local orig = F[fname]
-    F[fname] = function(...)
+    local wrapped = function(...)
       local rec = FASL_STACK[#FASL_STACK]
       if rec and not rec.in_chunk then
         local r = mk(rec, ...)
@@ -1425,6 +1482,7 @@ local function install_fasl()
       end
       return orig(...)
     end
+    P.register_native_override(fname, wrapped, P.FA[orig], orig)
   end
 
   wrap_recorded("declare", function(rec, name, typ)
@@ -1582,7 +1640,7 @@ local function install_fasl()
       return res
     end
     local orig_pr = F["pr"]
-    F["pr"] = function(s, st)
+    local wrapped_pr = function(s, st)
       local rec = P.FASL_REC
       if rec and rec.echoing and not rec.in_chunk
          and type(s) == "string" and st == P.GLOBALS["*stoutput*"] then
@@ -1591,6 +1649,7 @@ local function install_fasl()
       end
       return orig_pr(s, st)
     end
+    P.register_native_override("pr", wrapped_pr, 2)
   end
 
   -- A nested load's records go to the INNER recording, so an enclosing one
