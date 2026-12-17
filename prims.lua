@@ -2626,6 +2626,13 @@ function P.install_native_stdlib()
   install("put", put, 4)
   install("unput", unput, 3)
   install("arity", arity, 1)
+  -- Compose dictionary layers call these names directly. Registration stays
+  -- here, after the native closures capture their kernel fallbacks, so every
+  -- kernel and custom SHEN_KL_DIR remains safe when the layer is disabled.
+  P.defdirect("lua.dict-get", 3, get, "LUA_DICT_GET")
+  P.defdirect("lua.dict-put", 4, put, "LUA_DICT_PUT")
+  P.defdirect("lua.dict-unput", 3, unput, "LUA_DICT_UNPUT")
+  P.defdirect("lua.dict-arity", 1, arity, "LUA_DICT_ARITY")
   install("vector?", vector_q, 1)
   install("<-vector", vref, 2)
   install("vector->", vset, 3)

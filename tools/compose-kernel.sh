@@ -6,9 +6,16 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 host="$root/tools/run-compose.sh"
 mkdir "$tmp/out"
+mkdir "$tmp/layers"
+# Compose the checked-in source-location layer here. Dictionary wrappers are a
+# separate opt-in family and are compiled into klambda-port/dictionaries.kl;
+# keeping the layer directories separate prevents a disabled family from
+# changing the default generated output.
+sed 's/ "dictionaries"//' "$root/port/kernel/manifest.shen" > "$tmp/layers/manifest.shen"
+cp "$root/port/kernel/locations.shen" "$tmp/layers/"
 compose() {
   "$host" shen-compose --source "$src" --file load.shen \
-    --layer "$root/port/kernel" --output "$tmp/out" --only-changed --reindent "$@"
+    --layer "$tmp/layers" --output "$tmp/out" --only-changed --reindent "$@"
 }
 if [ "$1" = review ]; then
   src=$3
