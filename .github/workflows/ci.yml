@@ -96,3 +96,32 @@ jobs:
           luajit scripts/check-upstream.lua smt
           luajit scripts/check-library-sources.lua
           luajit scripts/check-upstream.lua regex-portable
+
+  composed-clients:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SHEN_KERNEL: "43.9"
+      SHEN_TYPECHECK_NATIVE: require
+      SHEN_COMPOSE_DICTIONARIES: "1"
+      SHEN_COMPOSE_READER: "1"
+      SHEN_COMPOSE_LIST_STRINGS: "1"
+      SHEN_COMPOSE_PROLOG: "on"
+      SHEN_COMPOSE_LAMBDA_ENTRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: cfe2bf810d512c5b962c611951af4d14e41f261c
+          path: .families
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - run: scripts/stage-439-clients.sh .families
+      - working-directory: .families
+        run: |
+          sha256sum -c vendor/shen-jit-v0.20/SHA256SUMS
+          for mode in off on on; do
+            SHEN_FASL="$mode" luajit scripts/check-type-locations.lua
+          done
+          python3 scripts/compare-library-abi.py
+          SHEN_FASL=off luajit scripts/check-library-sources.lua
