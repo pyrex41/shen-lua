@@ -34,16 +34,14 @@ certify:
 .PHONY: compose check-generated review-kernel check-compose
 
 compose: check-compose
-	@tools/run-compose.sh --only-changed --reindent \
-		--source klambda/43.7 --layers port/kernel \
-		--output klambda-port/overrides.kl
+	@tools/compose-kernel.sh
 
 check-compose:
 	@tools/check-compose.sh
 
 check-generated: check-compose
 	@test -f klambda-port/overrides.kl || { echo "missing generated klambda-port/overrides.kl; run make compose" >&2; exit 1; }
-	@sha256sum -c klambda-port/generated.sha256
+	@cd klambda-port && shasum -a 256 -c generated.sha256
 
 review-kernel:
 	@test -n "$(OLD)" -a -n "$(NEW)" || { echo "usage: make review-kernel OLD=... NEW=..." >&2; exit 2; }
