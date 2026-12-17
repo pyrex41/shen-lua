@@ -5,6 +5,12 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-17
+
+- Embedders can call `shen.valid_utf8(text)` to reject malformed text before Shen dispatch. Existing string primitives retain their lossless behavior.
+- The OpenResty example validates request text, boots before workers fork and includes a cold and warm cache check. File-backed request bodies receive HTTP 413.
+- The default kernel remains Shen 43.9.
+
 ## [0.15.1] - 2026-12-17
 
 - Bifrost 0.12 advances the review baseline after native qualification.
