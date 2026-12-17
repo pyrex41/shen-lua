@@ -85,6 +85,13 @@ pin = f"    -- shen-sources {commit}, archive SHA256 {digest}\n" + entry + "\n"
 if step == "stage":
     text = registry.read_text()
     anchor = "  list = {\n"
+    if profile["baseline"] == version:
+        require(profile["digest"] == digest and pin in text
+                and files(dest) == files(source) and files(tests) == files(tree / "tests"),
+                "installed release or suite drift")
+        work.mkdir(parents=True)
+        (work / "probe.sha256").write_text(sha(probe))
+        sys.exit(0)
     require(text.count(anchor) == 1 and f'version = "{version}"' not in text
             and not dest.exists() and not tests.exists() and not work.exists(),
             "existing or ambiguous staging output")

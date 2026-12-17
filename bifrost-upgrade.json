@@ -1,9 +1,32 @@
 {
   "baseline": "43.7",
+  "build": [
+    "python3",
+    "scripts/bifrost-upgrade.py",
+    "build"
+  ],
+  "certify": [
+    "python3",
+    "scripts/bifrost-upgrade.py",
+    "certify"
+  ],
   "digest": "55911dd95b719aa0eaeff8fbd926fcbbb9cfafab04dc01f6e283750b9461e487",
-  "stage": ["python3", "scripts/bifrost-upgrade.py", "stage"],
-  "build": ["python3", "scripts/bifrost-upgrade.py", "build"],
-  "certify": ["python3", "scripts/bifrost-upgrade.py", "certify"],
-  "probe": ["python3", "scripts/bifrost-upgrade.py", "probe"],
-  "paths": ["kernels.lua", "klambda", "tests"]
+  "paths": [
+    "kernels.lua",
+    "klambda",
+    "tests",
+    "bifrost-upgrade.json"
+  ],
+  "probe": [
+    "python3",
+    "scripts/bifrost-upgrade.py",
+    "probe"
+  ],
+  "restage": true,
+  "rolling": true,
+  "stage": [
+    "python3",
+    "scripts/bifrost-upgrade.py",
+    "stage"
+  ]
 }
