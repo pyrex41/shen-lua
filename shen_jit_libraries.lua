@@ -101,10 +101,11 @@ local function load(names)
   end)
 end
 
-return function(names)
+local function load_libraries(names)
   local old = shen.prims.GLOBALS["shen.*tc*"]
   local ok, value = pcall(load, names)
   shen.prims.GLOBALS["shen.*tc*"] = old
   if not ok then error(type(value) == "table" and value.msg or value, 0) end
   return value
 end
+return {load = load_libraries, shen = shen, loader = loader}

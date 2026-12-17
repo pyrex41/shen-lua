@@ -19,6 +19,25 @@ and the unmodified markdown fixture includes a 16 MiB join. These run on
 shen-lua. Source evaluation switches tc mode per descriptor, but a full
 checked-load pass and the typed upstream clients remain UNKNOWN.
 
+The egraph/smt source and codec_formats fixture are vendored at the exact
+v0.20 revision because the upstream egraph and codec tests reference them
+without descriptor edges. The complete tree is covered by SHA256SUMS; run
+the checksum command from the vendor directory (the manifest paths are
+relative to that directory).
+
+Direct fixture qualification on shen-lua is intentionally fail-closed:
+
+* egraph.shen loads with egraph/smt, but fails nine canonical hash-consing
+  assertions and then reports `tl of non-cons`.
+* codec_formats.shen loads. codec.shen cannot run because io.read-file is
+  supplied by the deferred ffi-backed io/file module; loading io/file stops
+  at its missing ffi.shenmod dependency. This is a real C-binding boundary,
+  not a fixture substitution.
+
+These failures are recorded as UNKNOWN/DEFERRED rather than converted into
+passing evidence. The upstream fixture sources and their hashes are retained
+so the gates can be rerun when the runtime and C-binding tracks land.
+
 ## Adaptations and remaining failures
 
 - The Shen reader expands bytes native definitions. The loader substitutes

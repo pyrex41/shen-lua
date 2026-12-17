@@ -13,7 +13,7 @@ local function array(value)
 end
 
 local function identifier(s)
-  assert(type(s) == "string" and s:match("^[%w_%-]+$"), "invalid module identifier")
+  assert(type(s) == "string" and s:match("^[%w_/%-]+$") and not s:match("%.%."), "invalid module identifier")
   return s
 end
 
