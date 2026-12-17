@@ -9,7 +9,7 @@ semantics, overrides and tests; Carmack lens: LuaJIT performance), reconciled be
 Evidence lives under `/private/tmp/claude-502/s/898704440291/scratchpad/`, which is ephemeral.
 Copy anything a PR cites into the PR.
 
-Execution starts at verified origin/main 2c8c5dc. PRs #103–106 already delivered 43.4 (0.13.0) and 43.7 (0.14.0). Retain both selectors. Verify A and E–G against current code and test intermediate releases in isolation. Preserve released versions. Prepare a separate successor release for 43.9. Findings and line numbers below describe 912596b.
+Execution starts at verified origin/main 2c8c5dc. PRs #103–106 already delivered 43.4 (0.13.0) and 43.7 (0.14.0). Retain both selectors. Verify A and E–G against current code and test intermediate releases in isolation. Preserve released versions. Prepare a separate 0.15.0 release for 43.9. Findings and line numbers below describe 912596b.
 
 Legend: **[ran]** = verified by running it; **[read]** = from reading code or diffs; not run.
 
@@ -57,7 +57,7 @@ D + M1 + corresponding M family + P4 → P3 measured layers
 - **F. 43.5.** Make `bucket_at` use dict-index semantics, in the same commit as the import. Add a spec: native put, then kernel `<-dict`/`dict-fold`, on a size-1 dict. Run `long-forms.shen`. Note the dict iteration order change in the CHANGELOG.
 - **G. 43.6 + 43.7.** List patterns in custom patterns; `read-data`/`eval-data` become stdlib names, which is a compatibility note. Run the Bifrost check.
 - **H. 43.8.** Either hand-port `shen.watch` and `shen.expression-failed`, or teach the translator "plain call then fail". Route `watch-again`'s infs reset through the native counter. When `shen.*type-failure-hook*` is not `false`, send the whole query to the KL typechecker, because the native engine materialises fresh conses and the hook compares terms by identity. Boot or vendor `extension-source-positions.kl`. Re-baseline the 431,741-inference invariant and the golden corpus. Gate: the 22 F3 failures pass under `require`.
-- **I. 43.9 + successor release.** Record the composed-kernel lineage (pristine S43.1 + `modifications/`) in PROVENANCE. Fix the stale `*release* "0.1"` (`boot.lua:191`). Write a CHANGELOG compatibility section covering `(version)`, dict order, new globals and the hook. Add the rockspec. Benchmark against 0.14.0 and historical 0.12.0 with numbers bound to commit and command.
+- **I. 43.9 + 0.15.0 release.** Record the composed-kernel lineage (pristine S43.1 + `modifications/`) in PROVENANCE. Fix the stale `*release* "0.1"` (`boot.lua:191`). Write a CHANGELOG compatibility section covering `(version)`, dict order, new globals and the hook. Add the rockspec. Benchmark against 0.14.0 and historical 0.12.0 with numbers bound to commit and command.
 
 **Track 3: compose**
 - **K. Self-hosted, byte-identical KL builds** (after I). Add a `SHEN_PURE_KL=1` mode that turns off the native Prolog compiler's KL emission (F4a). Bisect the gensym drift (F4b) starting at the first `load.kl` defun. Gate: running `make.shen` **and** `make-stlib.shen` (which builds `stlib.kl`) on shen-lua reproduces the tarball's `klambda/` byte for byte. Keep that check in CI afterwards; it tests the whole reader, macro and compiler pipeline.
