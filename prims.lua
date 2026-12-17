@@ -292,8 +292,12 @@ P.defprim = defprim
 local function defdirect(name, arity, fn, env_name)
   assert(type(name) == "string" and type(arity) == "number" and type(fn) == "function")
   env_name = env_name or ("LUA_" .. name:gsub("[^%w]", "_"):upper())
-  defprim(name, arity, fn)
+  assert(name:match("^lua%.") and arity >= 0 and arity % 1 == 0, "invalid direct primitive")
+  assert(not F[name] and not C.DIRECT[name], "direct primitive already registered")
+  assert(env_name:match("^LUA_") and not (P.ENV and P.ENV[env_name]),
+    "direct helper must use an unused LUA_ environment key")
   C.register_direct(name, env_name, arity)
+  defprim(name, arity, fn)
   -- ENV is declared below. Keep the helper pending until the environment is
   -- built, so embedders can register during primitive setup as well.
   if P.ENV then
