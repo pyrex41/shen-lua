@@ -70,3 +70,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y luajit
       - run: make check-generated
+      - run: make check-list-strings
+      - run: SHEN_KERNEL=43.9 SHEN_COMPOSE_LIST_STRINGS=1 luajit test/compose_list_strings_spec.lua
