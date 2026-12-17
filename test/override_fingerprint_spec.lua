@@ -33,7 +33,7 @@ if rawget(_G, "jit") then
     local f = assert(io.open(path, "r")); local s = f:read("*a"); f:close(); return s
   end
   local root_abs = here:sub(1, 1) == "/" and here or ((os.getenv("PWD") or ".") .. "/" .. here)
-  local cmd = "SHEN_KERNEL=" .. version .. " luajit " .. root_abs
+  local cmd = "SHEN_FASL=off SHEN_KERNEL=" .. version .. " luajit " .. root_abs
     .. "scripts/override-fingerprints.lua | tail -n +2"
   local h = assert(io.popen(cmd, "r")); local generated = h:read("*a") or ""; h:close()
   local baseline = slurp(root_abs .. "test/fixtures/override-manifest-" .. version .. ".txt")
