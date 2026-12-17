@@ -892,6 +892,33 @@ local function load_composed_list_string_overrides()
   return true
 end
 
+-- The Prolog family is opt-in and only valid for the stock 43.9 kernel.  In
+-- particular, a caller-supplied SHEN_KL_DIR must never acquire these wrappers,
+-- even when it happens to be an exact copy of the stock tree.  Bundles carry
+-- the generated source in P.COMPOSED_PROLOG; source-tree runs read the pinned
+-- generated file beside klambda-port.
+local function load_composed_prolog_overrides()
+  if KERNEL_VERSION ~= "43.9" then return false end
+  if os.getenv("SHEN_COMPOSE_PROLOG") ~= "on" then return false end
+  if os.getenv("SHEN_KL_DIR") then return false end
+  if os.getenv("SHEN_PROLOG_ENGINE") == "legacy" then return false end
+  local source = P.COMPOSED_PROLOG
+  local path
+  if not source then
+    local src = debug.getinfo(1, "S").source:match("^@(.*)[/\\][^/\\]*$")
+    path = src and (src .. "/klambda-port/prolog.kl") or "klambda-port/prolog.kl"
+    source = read_file(path)
+    if not source then error("cannot open composed prolog overrides: " .. path, 0) end
+  end
+  P.COMPOSED_SOURCE = source
+  for _, form in ipairs(R.read_all(source)) do
+    local chunk = P.load_chunk(C.compile_top(form), "@compose/prolog.kl")
+    local ok, err = pcall(chunk)
+    if not ok then error("composed prolog override failed: " .. tostring(err), 0) end
+  end
+  return true
+end
+
 local function load_kernel(verbose)
   -- Embedded kernel (single-file bundle, see build/make-bundle.lua):
   -- P.KERNEL_CACHE_DATA holds a write_cache-format blob baked in at bundle
@@ -1796,6 +1823,7 @@ local function initialise()
   -- kernel; (stlib.initialise) installs its package info, arities, lambda
   -- forms, macros, datatypes and types. SHEN_NO_STDLIB=1 skips it.
   load_stdlib()
+  load_composed_prolog_overrides()
   return r
 end
 

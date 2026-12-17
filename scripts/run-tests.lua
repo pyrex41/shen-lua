@@ -64,6 +64,7 @@ local specs = {
   "test/primitives_spec.lua",
   "test/prolog_semantics_spec.lua",
   "test/reader_native_spec.lua",
+  "test/prolog_compose_spec.lua",
   "test/reader_spec.lua",
   "test/repl_spec.lua",
   "test/stack_segments_spec.lua",

@@ -33,6 +33,7 @@ local composed = nil
 local composed_dictionaries = nil
 local composed_reader = nil
 local composed_list_strings = nil
+local composed_prolog = nil
 if KERNEL_VERSION == "43.9" then
   local path = root .. "/klambda-port/overrides.kl"
   local fh = assert(io.open(path, "rb"))
@@ -47,6 +48,9 @@ if KERNEL_VERSION == "43.9" then
   local lfh = assert(io.open(root .. "/klambda-port/list-strings.kl", "rb"))
   composed_list_strings = assert(lfh:read("*a"))
   lfh:close()
+  local pfh = assert(io.open(root .. "/klambda-port/prolog.kl", "rb"))
+  composed_prolog = assert(pfh:read("*a"))
+  pfh:close()
 end
 
 local function read_file(path)
@@ -137,6 +141,7 @@ emit("local COMPOSED_OVERRIDES = " .. (composed and quote(composed) or "nil") ..
 emit("local COMPOSED_DICTIONARIES = " .. (composed_dictionaries and quote(composed_dictionaries) or "nil") .. "\n")
 emit("local COMPOSED_READER = " .. (composed_reader and quote(composed_reader) or "nil") .. "\n")
 emit("local COMPOSED_LIST_STRINGS = " .. (composed_list_strings and quote(composed_list_strings) or "nil") .. "\n")
+emit("local COMPOSED_PROLOG = " .. (composed_prolog and quote(composed_prolog) or "nil") .. "\n")
 
 emit([[
 
@@ -163,6 +168,7 @@ P.COMPOSED_OVERRIDES = COMPOSED_OVERRIDES
 P.COMPOSED_DICTIONARIES = COMPOSED_DICTIONARIES
 P.COMPOSED_READER = COMPOSED_READER
 P.COMPOSED_LIST_STRINGS = COMPOSED_LIST_STRINGS
+P.COMPOSED_PROLOG = COMPOSED_PROLOG
 return require("shen")
 ]])
 

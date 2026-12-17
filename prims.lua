@@ -1042,6 +1042,19 @@ function P.install_native_prolog()
   F["shen.lzy=!"] = lzyoc;          FA[lzyoc] = 4
   F["shen.newpv"] = newpv;          FA[newpv] = 1
   F["shen.gc"] = gc;                FA[gc] = 2
+  -- M2 compose layers call direct Lua helpers while the soa32 closures above
+  -- remain the implementation of the ordinary kernel entries.
+  P.defdirect("lua.prolog-pvar?", 1, is_pvar, "LUA_PROLOG_PVAR")
+  P.defdirect("lua.prolog-lazyderef", 2, lazyderef, "LUA_PROLOG_LAZYDEREF")
+  P.defdirect("lua.prolog-deref", 2, deref, "LUA_PROLOG_DEREF")
+  P.defdirect("lua.prolog-bind!", 4, bind_, "LUA_PROLOG_BIND")
+  P.defdirect("lua.prolog-bindv", 3, bindv, "LUA_PROLOG_BINDV")
+  P.defdirect("lua.prolog-unwind", 3, unwind, "LUA_PROLOG_UNWIND")
+  P.defdirect("lua.prolog-lzy=", 4, lzy, "LUA_PROLOG_LZY")
+  P.defdirect("lua.prolog-lzy=!", 4, lzyoc, "LUA_PROLOG_LZYOC")
+  P.defdirect("lua.prolog-occurs-check?", 2, occurs, "LUA_PROLOG_OCCURS")
+  P.defdirect("lua.prolog-newpv", 1, newpv, "LUA_PROLOG_NEWPV")
+  P.defdirect("lua.prolog-gc", 2, gc, "LUA_PROLOG_GC")
 end
 
 -- Native overrides of the hottest GENERAL-purpose kernel functions (the
