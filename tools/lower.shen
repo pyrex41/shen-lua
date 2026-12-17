@@ -1,5 +1,5 @@
 \\ The host resolves package identifiers while reading the layer.
-(map (fn systemf) [lua.lambda-entry lua.checked-typecheck lua.with-source lua.dict-get lua.dict-put lua.dict-unput lua.dict-arity
+(map (fn systemf) [lua.beta lua.source-macro-walk lua.lambda-entry lua.checked-typecheck lua.with-source lua.dict-get lua.dict-put lua.dict-unput lua.dict-arity
                    lua.list-append lua.list-map lua.list-hash
                    lua.string-proc-nl lua.string-str-to-bytes
                    lua.reader-read-from-string lua.reader-read-from-string-unprocessed

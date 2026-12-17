@@ -1,0 +1,3 @@
+(defun shen.beta (V1 V2 V3) (lua.beta V1 V2 V3))
+
+(defun shen.source-macro-walk (V1 V2 V3) (lua.source-macro-walk V1 V2 V3))
