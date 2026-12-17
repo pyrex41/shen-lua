@@ -1,5 +1,5 @@
 {
-  description = "Shen 42 on LuaJIT";
+  description = "Shen 43.9 on LuaJIT";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -11,7 +11,7 @@
       packages = eachSystem (_system: pkgs: rec {
         shen-lua = pkgs.stdenvNoCC.mkDerivation {
           pname = "shen-lua";
-          version = "0.14.0";
+          version = "0.15.0";
           src = self;
 
           nativeBuildInputs = [ pkgs.makeWrapper ];
@@ -42,7 +42,7 @@
         default = {
           type = "app";
           program = "${self.packages.${system}.default}/bin/shen";
-          meta.description = "Run Shen 42 on LuaJIT";
+          meta.description = "Run Shen 43.9 on LuaJIT";
         };
       });
 
