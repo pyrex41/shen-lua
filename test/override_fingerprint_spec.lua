@@ -33,10 +33,23 @@ if rawget(_G, "jit") then
     local f = assert(io.open(path, "r")); local s = f:read("*a"); f:close(); return s
   end
   local root_abs = here:sub(1, 1) == "/" and here or ((os.getenv("PWD") or ".") .. "/" .. here)
-  local cmd = "SHEN_KERNEL=" .. version .. " luajit " .. root_abs
-    .. "scripts/override-fingerprints.lua | tail -n +2"
-  local h = assert(io.popen(cmd, "r")); local generated = h:read("*a") or ""; h:close()
+  -- Optional libcrypto entries vary by host. Exercise their live bindings
+  -- above, then compare the portable manifest with all FASL wrappers active.
+  local path = root_abs .. "scripts/override-fingerprints.lua"
+  local cmd = "SHEN_X_SHA256=pure SHEN_FASL=on SHEN_KERNEL=" .. version
+    .. " luajit '" .. path:gsub("'", "'\\''") .. "'"
+  local h = assert(io.popen(cmd, "r")); assert(h:read("*l"):match("^overrides=%d+ fingerprint="))
+  local generated = h:read("*a") or ""; assert(h:close())
   local baseline = slurp(root_abs .. "test/fixtures/override-manifest-" .. version .. ".txt")
+  if generated ~= baseline then
+    local function missing(left, right, label)
+      for line in left:gmatch("[^\n]+") do
+        if not right:find(line .. "\n", 1, true) then print(label, line) end
+      end
+    end
+    missing(generated, baseline, "unexpected")
+    missing(baseline, generated, "missing")
+  end
   check(generated == baseline, "override manifest matches committed " .. version .. " baseline")
 end
 
