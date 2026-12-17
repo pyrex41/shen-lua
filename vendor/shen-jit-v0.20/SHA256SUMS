@@ -126,3 +126,5 @@ cda05b3416086bd40d969610e790fcba907d3f603c5a735aa604cd23541ae43e  vendor/shen-ji
 521636eafc392c1e1da478e8198fc5e4a753568cb49ee26642da2df0083afc38  vendor/shen-jit-v0.20/words-typed.shen
 6e4fa9c6737ca8643b14b8416119eabd7bb00120e380791abebed2d4568e6857  vendor/shen-jit-v0.20/words.shen
 5e12c841dde62c5e27ef6b0f81aab594d39dafefef21953cd15e9113f0618e35  vendor/shen-jit-v0.20/words.shenmod
+8c7d2c24faf78744b7b12b5dd1c8222ea2e95c99ce0853817dd2a8eeae4ea2f3  vendor/shen-jit-v0.20/egraph/smt.shen
+338fc1d06b5eb5e6fb86a1a5f79a4cad1f64a5b00e06f7fcb9d3a31a3a7439f9  vendor/shen-jit-v0.20/egraph/smt.shenmod

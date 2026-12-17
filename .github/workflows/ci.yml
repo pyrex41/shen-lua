@@ -75,3 +75,4 @@ jobs:
           tar -xzf kernel.tar.gz
           cd "$GITHUB_WORKSPACE"
           SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off luajit scripts/check-library-sources.lua
+          SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off luajit scripts/check-upstream.lua regex-portable
