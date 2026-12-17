@@ -2184,7 +2184,7 @@ end
 -- and the KC call is itself counted when the body calls anything that may
 -- run Shen code. A split let chain (`own`) is tail-called: the enclosing
 -- frame is gone, so the KC body counts itself.
-local function hoist_kc(form, env, lnames, own)
+local function hoist_kc(form, env, lnames, own, factory)
   lnames = lnames or kc_lnames(form, env)
   local params, args, remap, nslots = capture_plan(lnames)
   local saved_self = SELF
@@ -2220,6 +2220,12 @@ local function hoist_kc(form, env, lnames, own)
     body_stmts = (body_stmts:gsub(owner.tok, ""))
   end
   CTX.cbodies[idx] = "function(" .. params .. ") " .. body_stmts .. " end"
+  if factory then
+    -- The caller supplies the captures to pcall directly. This keeps the
+    -- protected body as a chunk-level function instead of allocating a Lua
+    -- closure at every trap-error execution.
+    return "KC[" .. idx .. "]", args
+  end
   if not own and (NTCOUNT ~= n0 or TCOUNT ~= t0) and form ~= TAIL_FORM then
     return nt_call("KC[" .. idx .. "]", args, #lnames)
   end
@@ -2841,6 +2847,12 @@ function ctail(form, env)
         apply = "do local h = " .. hc .. "; " .. ret("APP(h, TOEXCN(res))") .. " end"
       else
         apply = ret("APP(" .. hc .. ", TOEXCN(res))")
+      end
+      if CTX and os.getenv("SHEN_TRAP_FACTORY") == "on" then
+        local protected, captures = hoist_kc(expr, env, nil, false, true)
+        local callargs = captures ~= "" and (", " .. captures) or ""
+        return "local ok,res = pcall(" .. protected .. callargs .. "); if ok then "
+             .. ret("res") .. " else " .. apply .. " end"
       end
       return "local ok,res = pcall(function() return " .. cexpr(expr, env)
              .. " end); if ok then " .. ret("res") .. " else " .. apply .. " end"
