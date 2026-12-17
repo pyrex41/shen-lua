@@ -72,10 +72,33 @@ for _, name in ipairs(names) do
         shen.eval(checked and "(tc +)" or "(tc -)")
         local function evaluate_source()
           if name == "bytes" then
-            -- The seven define-native bodies are replaced by the registered
-            -- byte_scans Lua helpers. Their ordinary Shen definitions are
-            -- metadata wrappers and are intentionally not re-evaluated.
-            return
+            -- Keep every ordinary Shen definition. Only nested define-native
+            -- forms are removed because their registered byte_scans helpers
+            -- provide the equivalent portable implementation.
+            local R = shen.runtime
+            local forms = R.read_all(source)
+            local top, items = forms[1], {}
+            local tail = top
+            while R.is_cons(tail) do items[#items + 1] = tail[1]; tail = tail[2] end
+            local directives, body_forms, body = {}, {}, false
+            for i = 3, #items do
+              local head = R.is_cons(items[i]) and items[i][1]
+              local directive = head and (head == R.intern("use") or head == R.intern("externals") or
+                head == R.intern("shadow") or head == R.intern("export") or head == R.intern("import"))
+              if not body and directive then directives[#directives + 1] = items[i]
+              else body = true; body_forms[#body_forms + 1] = items[i] end
+            end
+            local header = {items[1], items[2]}
+            for _, d in ipairs(directives) do if d ~= nil then header[#header + 1] = d end end
+            for _, form in ipairs(body_forms) do
+              local h = R.is_cons(form) and form[1]
+              if h ~= R.intern("define-native") and h ~= R.intern("shen-jit.guard") and h ~= R.intern("defmacro") then
+                local wrapped = {header[1], header[2]}
+                for i = 3, #header do wrapped[#wrapped + 1] = header[i] end
+                wrapped[#wrapped + 1] = form
+                shen.prims.eval(R.from_table(wrapped))
+              end
+            end
           elseif name == "json" then
             shen.eval(source)
           else
