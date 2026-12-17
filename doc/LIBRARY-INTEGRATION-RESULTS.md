@@ -57,3 +57,13 @@ remain available even where an optional capability is deferred.
 
 The portable profile runs all non-isolate regex tests with their original
 assertions. It does not qualify the full isolate suite or the FFI binding.
+
+## Additional fixture dependencies
+
+The heap buffer client additionally needs cursor. The scripted I/O suite
+loads tests/result_helpers.shen. All five supplemental files match the
+same v0.20 revision and have individual SHA256SUMS entries. The portable
+bytes suite keeps the typed helper and skips only the cross-isolate class
+check. The portable buffer suite omits one inspection of Shen/JIT bytecode.
+The complete buffer fixture remains runnable as buffer and fails that check.
+All 117 scripted endpoint checks run without OS file or socket bindings.
