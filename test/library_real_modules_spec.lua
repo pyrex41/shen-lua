@@ -16,7 +16,13 @@ local exports = {"property", "same?", "dict-find", "pvar-offset", "bytes",
   "float", "quotient", "remainder", "*module-roots*", "*startup-datatypes*",
   "struct-ref", "tagged?", "finally", "element-initialise", "run-before-save",
   "save-closed", "save-executable", "seal", "sealed?", "sealing", "bytes->string",
-  "bytes-length", "function", "sqrt", "truncate", "bit-and", "bit-or", "bit-xor",
+  "bytes-length", "function", "sqrt", "truncate", "pointer?", "pointer-address", "guard", "builder?",
+  "bytes.constant?", "before-save",
+  "bytes.class", "bytes.class-not", "bytes.find", "bytes.span", "bytes.span-back",
+  "bytes.lower!", "bytes.lower", "bytes->string", "bytes.hex", "bytes.unhex!", "bytes.decimal",
+  "unprepared",
+  "annotated", "*checked*", "arity",
+  "bit-and", "bit-or", "bit-xor",
   "bit-not", "shift-left", "shift-right", "rotate32", "clz", "ctz", "popcount",
   "bswap32", "s64", "s64!"}
 local pairs = {}
@@ -40,6 +46,18 @@ local names = {"option", "result", "numbers", "word", "words", "bytes", "buffer"
   "egraph", "codec", "smt"}
 local loaded, failures = {}, {}
 local seen_sources = {}
+local function with_private_names(names, f)
+  local P, R = shen.prims, shen.runtime
+  local pv = P.GLOBALS["*property-vector*"]
+  local key, prop = R.intern("shen"), R.intern("shen.external-symbols")
+  local old = P.F["get"](key, prop, pv)
+  local filtered = old
+  for _, name in ipairs(names) do filtered = P.F["remove"](R.intern(name), filtered) end
+  P.F["put"](key, prop, filtered, pv)
+  local ok, err = pcall(f)
+  P.F["put"](key, prop, old, pv)
+  if not ok then error(err, 0) end
+end
 for _, name in ipairs(names) do
   local ok, err = pcall(function()
     loader.load("vendor/shen-jit-v0.20", {name}, function(path, _, source)
@@ -47,7 +65,13 @@ for _, name in ipairs(names) do
       -- not transformed or mocked here.
       if not seen_sources[path] then
         seen_sources[path] = true
-        shen.eval(source)
+        if name == "words" then
+          with_private_names({"count"}, function() shen.eval(source) end)
+        elseif name == "egraph" then
+          with_private_names({"find"}, function() shen.eval(source) end)
+        else
+          shen.eval(source)
+        end
       end
     end, false)
   end)

@@ -9,16 +9,11 @@ with the remaining failures recorded rather than hidden.
 
 | Module | Result in shen-lua | First observed blocker |
 |---|---|---|
-| option, result, numbers, word, native, type-errors, codec, smt | loaded | The adapter publishes only explicitly registered primitives and the kernel arity table. Source-defined `fl+`/`fx+` functions are left to `numbers.shen`. |
-| words | blocked | `count is not a legitimate function name` |
+| option, result, numbers, word, words, buffer, native, type-errors, prop, io, egraph, codec, smt | loaded | 13/18 modules load with explicit registration, private `count`/`find` shadowing and kernel namespace support. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. `guard`, `builder?`, `unprepared` and related optimizer metadata are no-ops. |
 | bytes | blocked | `fn: shen-jit.lower.builder is undefined` |
-| buffer, markdown | blocked | `shen-jit does not export pointer?` |
-| prop | blocked | `shen-jit does not export guard` |
-| regex | blocked | `unknown struct type: buffer.builder` |
-| io | blocked | `shen-jit does not export pointer-address` |
-| grammar | blocked | `unknown struct type: io.error` |
-| json | blocked | `unknown struct type: io.reader` |
-| egraph | blocked | `find is not a legitimate function name` |
+| markdown, json | blocked | portable byte scan receives a Shen buffer/view table where its current Lua oracle expects a byte index (`port/byte_scans.lua:28`) |
+| regex | blocked | `fn: regex.bs-to-ranges is undefined` |
+| grammar | blocked | `fn: grammar.members is undefined` |
 
 The `bytes` blocker is intentional. `define-native` requires shen-jit's
 `lower.builder` compiler service. The portable path is to add a composed
