@@ -9,6 +9,7 @@ local M = {
     { version = "43.7", tests = 157, sigf = 467 },
     -- Test and signature counts are filled from the first strict certification run.
     { version = "43.8", tests = 0, sigf = 0 },
+    { version = "43.9", tests = 0, sigf = 0 },
     { version = "43.4", tests = 154, sigf = 465 },
   },
 }
