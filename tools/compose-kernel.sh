@@ -39,10 +39,20 @@ trap 'rm -rf "$work"' EXIT INT TERM
 mkdir -p "$work/output" "$work/build/tools" "$root/klambda-port"
 cp "$namespaces" "$work/build/tools/namespaces.shen"
 
+# Register port primitives in the lowering host before it reads the composed
+# source. `systemf` makes lua.* calls direct calls in the generated KL.
+awk '
+  /^\(shen-jit\.tokl\.main \(value \*argv\*\)\)$/ {
+    print "(map (fn systemf) [lua.with-source])"
+    print "(put lua.with-source arity 2)"
+  }
+  { print }
+' "$tokl" > "$work/tokl-compose.shen"
+
 "$compose" --source "$kernel" --file load.shen --layer "$root/port/kernel" \
   --output "$work/output" --only-changed --reindent
 test -f "$work/output/load.shen" || { echo "compose did not emit load.shen" >&2; exit 1; }
 
-(cd "$work" && "$bootstrap" script "$tokl" "$root/klambda-port/overrides.kl" "$work/output/load.shen")
+(cd "$work" && "$bootstrap" script "$work/tokl-compose.shen" "$root/klambda-port/overrides.kl" "$work/output/load.shen")
 export LC_ALL=C
 shasum -a 256 "$root/klambda-port/overrides.kl" | sed 's#  .*#  overrides.kl#' > "$root/klambda-port/generated.sha256"

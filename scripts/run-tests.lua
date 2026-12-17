@@ -36,6 +36,7 @@ local specs = {
   "test/cli_spec.lua",
   "test/checked_integer_spec.lua",
   "test/codegen_diff_spec.lua",
+  "test/compose_source_spec.lua",
   "test/contract_spec.lua",
   "test/seg_pool_spec.lua",
   "test/gc_pause_spec.lua",

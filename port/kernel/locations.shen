@@ -10,7 +10,8 @@
 \\ installs the name for the type-error locator and restores it on errors.
 (define load
   File -> (lua.with-source File
-            (let TC?   (value *tc*)
-                 Load  (time (load-help TC? (read-file File)))
-                 Infs  (if TC? (output "~%typechecked in ~A inferences~%" (inferences)) skip)
-                 loaded)))
+            (/. Ignored
+              (let TC?   (value *tc*)
+                   Load  (time (load-help TC? (read-file File)))
+                   Infs  (if TC? (output "~%typechecked in ~A inferences~%" (inferences)) skip)
+                   loaded))))
