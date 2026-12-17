@@ -3,7 +3,7 @@
 local name = assert(arg[1], "expected a fixture name")
 local clients = {
   grammar = {modules={"grammar"}, prefix="grammar-test", plain=true},
-  prop = {modules={"prop/smt"}, prefix="prop-test"},
+  prop = {modules={"prop/smt"}, prefix="prop-test", total=68},
   regex = {modules={"regex"}, prefix="rx-test", total=111},
   ["regex-portable"] = {modules={"regex"}, prefix="rx-test", total=110},
   egraph = {modules={"egraph/smt"}, prefix="eg-test", total=49},
@@ -18,7 +18,7 @@ local function run()
   require("shen_jit_libraries")(client.modules)
   shen.eval("(tc -)")
   local function fixture(file)
-    shen.call("load", "vendor/shen-jit-v0.20/tests/" .. file .. ".shen")
+    require("port.library_reader").eval_file("vendor/shen-jit-v0.20/tests/" .. file .. ".shen")
   end
   if client.setup then fixture(client.setup) end
   if name == "codec" then
@@ -48,7 +48,7 @@ local function run()
     shen.eval(src:sub(1, first-1) .. src:sub(last))
   elseif name == "grammar" then
     P.GLOBALS["*home-directory*"] = "vendor/shen-jit-v0.20/"
-    shen.call("load", "tests/grammar.shen")
+    fixture(name)
   else
     fixture(name)
   end

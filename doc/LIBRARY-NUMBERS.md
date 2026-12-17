@@ -1,0 +1,27 @@
+# Library integers on LuaJIT
+
+Ordinary Shen uses doubles. Changing all numbers would change equality,
+hashing, compiler fast paths and Lua interop. The checked-integer API
+continues to reject inputs outside its safe range.
+
+Loading the optional Shen/JIT libraries installs process-wide arithmetic
+dispatch for opaque large integers. Ordinary numeric operands keep their
+original operations. Use a fresh process for independent client runs.
+The library source reader adapts large signed decimal expression literals
+to parse calls before Shen reads them. It is intended for executable
+library expressions. Quoted data, numeric patterns, arbitrary macros and
+FASL persistence of opaque values have not been qualified.
+
+The exact range is −2^61 through 2^61−1. Outside ±(2^53−1), values use four
+16-bit limbs. This costs allocation and additional arithmetic. An already
+rounded double cannot recover its digits. Pass original decimal text to
+json.number followed by json.integer, or use shen-jit.parse-integer.
+fx->number rejects unsafe conversion. Ordinary inline arithmetic on two
+unboxed operands still follows Lua semantics. Use checked fx operations
+when an intermediate can exceed the safe range.
+
+Library adapters cover integer operations, property generator bounds,
+JSON decimal conversion and codec span checks. They do not implement
+distinct integer-valued floats or a complete Shen/JIT numeric model.
+The Python oracle checks arithmetic only. It does not qualify Shen/JIT
+semantics, hashing or all client libraries.
