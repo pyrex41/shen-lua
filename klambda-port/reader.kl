@@ -1,0 +1,15 @@
+(defun read-from-string (V1) (shen.lua.reader-read-from-string V1))
+
+(defun read-from-string-unprocessed (V1) (shen.lua.reader-read-from-string-unprocessed V1))
+
+(defun shen.str->bytes (V1) (shen.lua.reader-str-to-bytes V1))
+
+(defun shen.<s-exprs> (V1) (shen.lua.reader-s-exprs V1))
+
+(defun shen.cons-form (V1) (shen.lua.reader-cons-form V1))
+
+(defun shen.<alphanums> (V1) (shen.lua.reader-alphanums V1))
+
+(defun shen.<strcontents> (V1) (shen.lua.reader-strcontents V1))
+
+(defun shen.<whitespaces> (V1) (shen.lua.reader-whitespaces V1))

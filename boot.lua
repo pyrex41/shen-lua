@@ -850,6 +850,26 @@ local function load_composed_dictionary_overrides()
   return true
 end
 
+-- Reader wrappers are a separate, opt-in family. Keep custom kernel paths
+-- native unless an explicitly supplied composed artifact is requested.
+local function load_composed_reader_overrides()
+  if KERNEL_VERSION ~= "43.9" then return false end
+  if os.getenv("SHEN_COMPOSE_READER") ~= "1" then return false end
+  if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_READER") then
+    return false
+  end
+  local explicit = os.getenv("SHEN_COMPOSED_READER")
+  local path = explicit or (KLDIR .. "../../klambda-port/reader.kl")
+  local source = explicit and read_file(path) or P.COMPOSED_READER or read_file(path)
+  if not source then error("cannot open composed reader overrides: " .. path, 0) end
+  for _, form in ipairs(R.read_all(source)) do
+    local chunk = P.load_chunk(C.compile_top(form), "@compose/reader.kl")
+    local ok, err = pcall(chunk)
+    if not ok then error("composed reader override failed: " .. tostring(err), 0) end
+  end
+  return true
+end
+
 local function load_kernel(verbose)
   -- Embedded kernel (single-file bundle, see build/make-bundle.lua):
   -- P.KERNEL_CACHE_DATA holds a write_cache-format blob baked in at bundle
@@ -867,6 +887,7 @@ local function load_kernel(verbose)
     load_composed_overrides()
     install_native_overrides()
     load_composed_dictionary_overrides()
+    load_composed_reader_overrides()
     return
   end
 
@@ -880,6 +901,7 @@ local function load_kernel(verbose)
         load_composed_overrides()
         install_native_overrides()
         load_composed_dictionary_overrides()
+        load_composed_reader_overrides()
         return
       end
       os.remove(path)  -- corrupt/stale dump: recompile below and rewrite
@@ -889,6 +911,7 @@ local function load_kernel(verbose)
   load_composed_overrides()
   install_native_overrides()
   load_composed_dictionary_overrides()
+  load_composed_reader_overrides()
 end
 
 -- ---- user-program fasl cache ----------------------------------------------

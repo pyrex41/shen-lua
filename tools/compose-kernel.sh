@@ -62,10 +62,37 @@ if [ "$1" = check ]; then
   cmp "$tmp/dictionaries.kl" klambda-port/dictionaries.kl
   (cd "$tmp" && "$host" shen-jit script "$root/tools/lower.shen")
   cmp "$tmp/dictionaries.kl" "$tmp/overrides.kl"
+fi
+
+# Compose and lower the reader family separately. Keeping its artifact apart
+# makes opt-in loading and source-bound cross-checks independent of dictionaries.
+rlayer="$tmp/reader-layer"
+rout="$tmp/reader-out"
+mkdir "$rlayer" "$rout"
+cp "$root/port/kernel/reader/manifest.shen" "$rlayer/manifest.shen"
+cp "$root/port/kernel/reader/reader.shen" "$rlayer/reader.shen"
+"$host" shen-compose --source "$src" --file reader.shen \
+  --layer "$rlayer" --output "$rout" --only-changed --reindent
+test -f "$rout/reader.shen"
+cp "$rout/reader.shen" "$tmp/reader-overrides.shen"
+cp "$tmp/reader-overrides.shen" "$tmp/overrides.shen"
+(cd "$tmp" && SHEN_KERNEL=43.9 SHEN_KL_DIR="$root/klambda/43.9" \
+ SHEN_FASL=off SHEN_PROLOG_NATIVE=off "$root/bin/shen" "$root/tools/lower.shen")
+mv "$tmp/overrides.kl" "$tmp/reader.kl"
+if [ "$1" = check ]; then
+  (cd "$tmp" && "$host" shen-jit script "$root/tools/lower.shen")
+  cmp "$tmp/reader.kl" "$tmp/overrides.kl"
+  cmp "$tmp/reader.kl" klambda-port/reader.kl
+else
+  mkdir -p klambda-port
+  cp "$tmp/reader.kl" klambda-port/reader.kl
+fi
+
+if [ "$1" = check ]; then
   (cd klambda-port && shasum -a 256 -c generated.sha256)
 else
   mkdir -p klambda-port
   cp "$tmp/lua.kl" klambda-port/overrides.kl
   cp "$tmp/dictionaries.kl" klambda-port/dictionaries.kl
-  (cd klambda-port && shasum -a 256 overrides.kl dictionaries.kl > generated.sha256)
+  (cd klambda-port && shasum -a 256 overrides.kl dictionaries.kl reader.kl > generated.sha256)
 fi
