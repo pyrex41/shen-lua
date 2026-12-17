@@ -26,6 +26,17 @@ end
 -- arity registry shared with runtime via the env table passed to load()
 -- ------------------------------------------------------------------
 C.ARITY = {}    -- function-name -> arity (known defuns + primitives)
+C.DIRECT = {}   -- function-name -> ENV helper for compose-facing Lua calls
+
+-- Register a primitive whose compiled calls may bypass the Shen function table.
+-- The helper name is an ENV key and is captured as a chunk local by cdefun.
+-- This is deliberately opt-in. Ordinary F[name] calls retain late binding and
+-- redefinition semantics.
+function C.register_direct(name, env_name, arity)
+  assert(type(name) == "string" and type(env_name) == "string")
+  C.DIRECT[name] = { env = env_name, arity = arity }
+  if arity ~= nil then C.ARITY[name] = arity end
+end
 
 -- ------------------------------------------------------------------
 -- Lua string literal escaping
@@ -1258,6 +1269,15 @@ local function ccall(form, env, tail)
     local ar = C.ARITY[name]
     if ar ~= nil then
       if #args == ar then
+        -- Explicitly registered port primitives are emitted as direct calls to
+        -- an ENV helper. The helper is captured by cdefun's chunk-local import
+        -- above, avoiding both the F-table hash and a generic apply trampoline.
+        -- This path is opt-in so ordinary Shen functions still observe late
+        -- redefinition and FASL replay exactly as before.
+        local direct = C.DIRECT[name]
+        if direct and direct.arity == ar then
+          return direct.env .. "(" .. argstr .. ")"
+        end
         -- Track 1.1/1.2: inline 2-arg numeric prims to ENV fast-paths (ADD,
         -- SUB, ..., EQ) instead of an F-table hash lookup. The helpers guard on
         -- type(number) and fall back to F[name], preserving KL semantics + late
@@ -2937,6 +2957,17 @@ local function helper_imports(a, b, c)
       names[#names + 1] = h
     end
   end
+  -- Compose-facing Lua primitives are registered explicitly at runtime. A
+  -- helper is imported only when the generated body mentions it, preserving
+  -- the existing upvalue budget for ordinary kernel code.
+  for _, d in pairs(C.DIRECT) do
+    local h = d.env
+    if find(a, h, 1, true) or find(b, h, 1, true) or (c and find(c, h, 1, true)) then
+      local seen = false
+      for i = 1, #names do if names[i] == h then seen = true; break end end
+      if not seen then names[#names + 1] = h end
+    end
+  end
   if #names == 0 then return "" end
   local l = table.concat(names, ", ")
   return "local " .. l .. " = " .. l .. "; "
@@ -3168,7 +3199,8 @@ end
 function C.compile_expr_chunk(form)
   -- the chunk's one call is not counted (nt_call): a single frame
   return atomic_compile(nil, function()
-    return "return (" .. cexpr_tail(form, {}) .. ")"
+    local expr = cexpr_tail(form, {})
+    return helper_imports(expr, "") .. "return (" .. expr .. ")"
   end)
 end
 
