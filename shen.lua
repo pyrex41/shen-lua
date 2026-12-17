@@ -87,6 +87,15 @@ function shen.boot(opts)
   return shen
 end
 
+-- Call once after the last application load, before serving requests.
+-- A worker can inherit a blacklisted constructor from master-side typechecking.
+-- Re-enable only this prototype. Never turn on the engine or flush host traces.
+function shen.prepare_worker()
+  local j = rawget(_G, "jit")
+  if not (j and j.status and j.on and j.status()) then return false end
+  return (pcall(j.on, R.cons))
+end
+
 local function ensure_boot()
   if not booted then shen.boot() end
 end

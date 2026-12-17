@@ -103,6 +103,21 @@ in `init_worker_by_lua`. This keeps typed loading off the request path.
 Request handling validates raw JSON, decoded keys and values, and the URI
 before calling Shen. File-backed request bodies receive HTTP 413.
 
+### Retrying a blacklisted list constructor
+
+If a worker trace reports a blacklist at `runtime.lua` in `cons` immediately
+after fork, trace the master during application loading too. For this case,
+call `require("shen").prepare_worker()` once in `init_worker_by_lua_block`
+after application loading. For a bundle, call the same method on the bundle
+module. This asks LuaJIT to re-enable only the shared list constructor.
+It returns false when the JIT is absent, switched off or refuses the request.
+It also overrides an intentional per-function disable on that constructor,
+so leave it out if the host manages that policy. Never run it per request.
+
+To locate aborts in generated code, set `SHEN_JIT_LINES=1` before startup
+and preserve it with `env SHEN_JIT_LINES;` at nginx main scope. See the
+[trace guide](../../README.md#diagnosing-luajit-trace-aborts).
+
 ### Verify the application cache in CI
 
 Run `examples/openresty/scripts/check-cache.sh /path/to/new-cache` with

@@ -236,6 +236,39 @@ overrides, `=off` disables); user fasls in `~/.cache/shen-lua-fasl/`
 [`doc/PERF-HANDOFF.md`](doc/PERF-HANDOFF.md),
 [`doc/BENCHMARKS.md`](doc/BENCHMARKS.md).
 
+### Diagnosing LuaJIT trace aborts
+
+Set `SHEN_JIT_LINES=1` before loading shen-lua to give emitted compound
+expressions and tail branches separate lines. For example, run
+`SHEN_JIT_LINES=1 luajit -jv bin/shen ...`. A location such as
+`"shen:lookup":14` refers to generated Lua. Optimizations can combine or
+remove forms. Function entry can still be on line 1. To see the matching
+code, install a callback before compiling the function.
+
+```lua
+local shen = require("shen")
+shen.boot{quiet=true}
+shen.prims.on_generated = function(name, src)
+  if name ~= "shen:lookup" then return end
+  local n = 0
+  for line in (src .. "\n"):gmatch("([^\n]*)\n") do
+    n = n + 1
+    io.stderr:write(n, " ", line, "\n")
+  end
+end
+shen.eval("(define lookup [] _ -> missing [[K V] | _] K -> V [_ | R] K -> (lookup R K))")
+```
+
+The callback runs only on fresh source compilation. Use a fresh
+`SHEN_FASL_DIR` to capture application code. Cache entries are separated
+by line mode. A precompiled bundle retains the kernel line information
+from its build. Rebuild with the flag to trace the kernel itself.
+
+For a string-key workload, `SHEN_JIT_STRING_EQ=1` lets compiled two-argument
+equality compare a string left operand directly. Structural equality still
+handles list and vector keys. This is experimental. Compare repeated warm
+and cold runs with the same tracing settings before adopting it.
+
 ## Requirements
 
 LuaJIT 2.1. Kernel sources are in `klambda/<version>/` (see

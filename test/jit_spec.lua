@@ -88,7 +88,7 @@ end
 
 -- 3. shen.boot{jit=false}: the programmatic equivalent.
 do
-  local out, code = run_case("", 'shen.boot{quiet=true, jit=false}')
+  local out, code = run_case("", 'shen.boot{quiet=true, jit=false}; assert(not shen.prepare_worker())')
   check(code == 0, "boot{jit=false} exits 0")
   check(out:find("JIT:off", 1, true) ~= nil, "boot{jit=false} disables the JIT")
   check(out:find("VAL:3", 1, true) ~= nil, "boot{jit=false}: kernel still boots and evaluates")
@@ -100,6 +100,61 @@ do
   local out, code = run_case("SHEN_JIT_OPT=off", 'shen.boot{quiet=true}')
   check(code == 0, "SHEN_JIT_OPT=off boot exits 0")
   check(out:find("JIT:on", 1, true) ~= nil, "SHEN_JIT_OPT=off leaves the JIT ON (distinct from SHEN_JIT=off)")
+end
+
+do
+  local out, code = run_case("SHEN_JIT_LINES=1 SHEN_JIT_STRING_EQ=1", [=[
+shen.boot{quiet=true}
+local j = require("jit")
+local on, calls = j.on, 0
+j.on = function(fn, ...)
+  assert(fn == shen.runtime.cons and select("#", ...) == 0)
+  calls = calls + 1
+  return on(fn)
+end
+assert(shen.prepare_worker() and calls == 1)
+j.on = on
+local src
+shen.prims.on_generated = function(name, text)
+  if name == "shen:trace-key" then src = text end
+end
+shen.eval("(define trace-key [] _ -> missing [[K V] | _] K -> V [_ | R] K -> (trace-key R K))")
+assert(src and src:find("\n", 1, true))
+local info = debug.getinfo(shen.prims.F["trace-key"], "S")
+assert(info.lastlinedefined > info.linedefined)
+assert(shen.eval('(trace-key [["abc" 1] ["é" 2]] "é")') == 2)
+assert(shen.eval('(trace-key [["3" 1] [3 2]] 3)') == 2)
+assert(shen.eval('(trace-key [[[a b] 7]] [a b])') == 7)
+]=])
+  check(code == 0, "worker reset, generated lines and key equality: " .. out)
+end
+
+-- A bundled kernel keeps the same cache key when diagnostic mode changes.
+-- Exercise both settings in one FASL directory and inspect replayed line info.
+do
+  local dir = os.tmpname()
+  os.remove(dir)
+  os.execute("mkdir " .. sh_quote(dir))
+  local path = dir .. "/trace.shen"
+  local f = assert(io.open(path, "w"))
+  f:write("(define trace-fasl X -> (if (= X 0) 1 (+ X 2)))\n")
+  f:close()
+  for i, mode in ipairs({"0", "1", "1", "0"}) do
+    local env = "SHEN_FASL=on SHEN_FASL_DEBUG=1 SHEN_FASL_DIR=" .. sh_quote(dir)
+      .. " SHEN_JIT_LINES=" .. mode
+    local body = [=[
+shen.boot{quiet=true}
+shen.call("load", ]=] .. string.format("%q", path) .. [=[)
+assert(shen.call("trace-fasl", 3) == 5)
+local info = debug.getinfo(shen.prims.F["trace-fasl"], "S")
+assert((info.lastlinedefined > info.linedefined) == (os.getenv("SHEN_JIT_LINES") == "1"))
+]=]
+    local out, code = run_case(env, body)
+    local expected = i <= 2 and "miss " or "hit  "
+    check(code == 0 and out:find("[fasl] " .. expected .. path, 1, true),
+          "line mode cache pass " .. i .. ": " .. out)
+  end
+  os.execute("rm -rf " .. sh_quote(dir))
 end
 
 io.write(string.format("jit_spec: %d pass, %d fail\n", npass, nfail))

@@ -401,7 +401,7 @@ G["*implementation*"] = rawget(_G, "jit") and "LuaJIT" or _VERSION
 G["*port*"]           = "shen-lua"
 G["*porters*"]        = "shen-lua contributors"
 G["*os*"]             = (package.config and package.config:sub(1,1) == "\\") and "Windows" or "Unix"
-G["*release*"]        = "0.15.2"
+G["*release*"]        = "0.15.3"
 
 ]])
 

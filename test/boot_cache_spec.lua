@@ -49,6 +49,36 @@ local function run(cmd)
 end
 
 -- ---------------------------------------------------------------------------
+-- Seed a real kernel cache with a spine too long for recursive decoding.
+-- Only the writer seeds it, so a silent recompile in the reader cannot pass.
+if jit then
+  local path = os.tmpname()
+  local script = [[
+local R, C, P = require("runtime"), require("compiler"), require("boot")
+if os.getenv("SEED") == "yes" then
+  local list = false
+  for i = 50000, 1, -1 do list = R.cons(i, list) end
+  C.KDATA[1] = R.cons(R.cons("C\n", R.intern("end")), list)
+  C.KDATA[2] = R.cons(true, R.NIL)
+end
+P.load_kernel(false)
+local root = C.KDATA[1]
+assert(R.is_cons(root) and R.is_cons(root[1]))
+assert(root[1][1] == "C\n" and root[1][2] == R.intern("end"))
+local rest = root[2]
+for i = 1, 50000 do assert(R.is_cons(rest) and rest[1] == i); rest = rest[2] end
+assert(rest == false and C.KDATA[2][1] == true and C.KDATA[2][2] == R.NIL)
+print("spine ok")
+]]
+  for _, seed in ipairs({"yes", "no"}) do
+    local out = run("env LUA_PATH=" .. sh_quote(here .. "?.lua;;")
+      .. " SHEN_FASL=off SHEN_KERNEL_CACHE=" .. sh_quote(path)
+      .. " SEED=" .. seed .. " luajit -e " .. sh_quote(script))
+    check(out:find("spine ok", 1, true), "long KDATA spine, seed=" .. seed .. ": " .. out)
+  end
+  os.remove(path)
+end
+
 -- Part 1 — a cached boot is indistinguishable from an uncached one.
 --
 -- The fingerprint covers exactly the state the caches reconstruct rather than

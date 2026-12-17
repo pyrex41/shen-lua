@@ -292,7 +292,7 @@ P.GLOBALS["*implementation*"] = rawget(_G, "jit") and "LuaJIT" or _VERSION
 P.GLOBALS["*port*"]           = "shen-lua"
 P.GLOBALS["*porters*"]        = "shen-lua contributors"
 P.GLOBALS["*os*"]             = (package.config and package.config:sub(1,1) == "\\") and "Windows" or "Unix"
-P.GLOBALS["*release*"]        = "0.15.2"  -- port release; kernel *version* comes from init.kl
+P.GLOBALS["*release*"]        = "0.15.3"  -- port release; kernel *version* comes from init.kl
 
 -- ---- kernel bytecode cache -------------------------------------------------
 -- Loading the kernel from .kl sources costs ~0.8s (read + parse + KL->Lua
@@ -398,6 +398,7 @@ local function cache_key()
   for _, sw in ipairs({ "SHEN_TRMC", "SHEN_UNCURRY", "SHEN_HOIST_LAMBDA", "SHEN_SINK_COUNT", "SHEN_FREEZE_CONT" }) do
     h = fnv1a(sw .. "=" .. tostring(os.getenv(sw) ~= "off"), h)
   end
+  if C.JIT_LINES then h = fnv1a("jit-lines", h) end
   for _, m in ipairs({ "compiler", "runtime", "prims" }) do
     h = fnv1a(module_source(m), h)
   end
@@ -431,28 +432,36 @@ local function kdata_ser(v, out)
   else error("unserializable KDATA value: " .. t) end
 end
 
+-- Mirror kdata_ser: only nested heads need stack frames. Allocate private
+-- cells directly, so cache replay cannot train the shared R.cons constructor
+-- on a recursive boot-only call pattern. The final tail may be any atom.
 local function kdata_de(data, pos)
+  local first, last
+  while data:sub(pos, pos + 1) == "C\n" do
+    local hd
+    hd, pos = kdata_de(data, pos + 2)
+    local cell = setmetatable({hd, R.NIL}, R.Cons)
+    if last then last[2] = cell else first = cell end
+    last = cell
+  end
   local tag = data:sub(pos, pos)
   local e = data:find("\n", pos, true)
   if not e then error("truncated KDATA") end
   local arg = data:sub(pos + 1, e - 1)
   pos = e + 1
-  if tag == "C" then
-    local hd, tl
-    hd, pos = kdata_de(data, pos)
-    tl, pos = kdata_de(data, pos)
-    return R.cons(hd, tl), pos
-  elseif tag == "L" then return R.NIL, pos
-  elseif tag == "N" then return tonumber(arg), pos
-  elseif tag == "B" then return arg == "1", pos
+  local tail
+  if tag == "L" then tail = R.NIL
+  elseif tag == "N" then tail = tonumber(arg)
+  elseif tag == "B" then tail = arg == "1"
   elseif tag == "S" or tag == "Y" then
     local len = tonumber(arg)
-    local s = data:sub(pos, pos + len - 1)
+    tail = data:sub(pos, pos + len - 1)
     pos = pos + len
-    if tag == "S" then return s, pos end
-    return R.intern(s), pos
-  end
-  error("bad KDATA tag: " .. tostring(tag))
+    if tag == "Y" then tail = R.intern(tail) end
+  else error("bad KDATA tag: " .. tostring(tag)) end
+  if not last then return tail, pos end
+  last[2] = tail
+  return first, pos
 end
 
 -- format: CACHE_FORMAT\n key\n nchunks\n
@@ -992,7 +1001,8 @@ local function kl_names(l)
 end
 
 local function fasl_key(content)
-  local env = (P.GLOBALS["shen.*tc*"] and "tc" or "raw")
+  local env = (C.JIT_LINES and "jit-lines|" or "")
+    .. (P.GLOBALS["shen.*tc*"] and "tc" or "raw")
     .. "|" .. (os.getenv("SHEN_PROLOG_ENGINE") or "native")
     .. "|" .. bit.tohex(FASL_ROLL)
     .. "|" .. kl_names(P.GLOBALS["shen.*datatypes*"])

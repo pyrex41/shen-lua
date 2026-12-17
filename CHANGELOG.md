@@ -5,6 +5,14 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-17
+
+- Kernel and application caches now decode long list tails iteratively.
+- LuaJIT embedders can call `shen.prepare_worker()` once after loading the application to retry tracing the shared list constructor.
+- Set `SHEN_JIT_LINES=1` for generated Lua line numbers and use `shen.prims.on_generated` to inspect freshly compiled source.
+- Direct string equality is experimental and opt-in via `SHEN_JIT_STRING_EQ=1`. Wrapper blacklisting can still occur. No general throughput gain has been established.
+- The default kernel remains Shen 43.9.
+
 ## [0.15.2] - 2026-12-17
 
 - Embedders can call `shen.valid_utf8(text)` to reject malformed text before Shen dispatch. Existing string primitives retain their lossless behavior.

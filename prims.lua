@@ -2971,6 +2971,16 @@ local ENV = {
   type = type,
   math = math, string = string, table = table,
 }
+-- Opt-in while the effect on mixed key types and hosts is under study.
+-- Lua equality already rejects mixed string/non-string operands. Structural
+-- equality (including lists used as keys) still goes through equal.
+if os.getenv("SHEN_JIT_STRING_EQ") == "1" then
+  ENV.EQ = function(a, b)
+    local t = type(a)
+    if t == "number" or t == "string" then return a == b end
+    return equal(a, b)
+  end
+end
 P.ENV = ENV
 
 -- counted non-tail calls (runtime.lua stack segments, #93): the count slot,
@@ -3101,6 +3111,9 @@ local function load_chunk(code, chunkname)
   else
     chunk, err = load(code, chunkname, nil, ENV)
     if not chunk then error("Lua load error: "..tostring(err)) end
+  end
+  if C.JIT_LINES and P.on_generated and code:byte(1) ~= 27 then
+    P.on_generated(chunkname, code)
   end
   if getinfo then COMPILED_SOURCE[getinfo(chunk, "S").source] = true end
   return chunk
