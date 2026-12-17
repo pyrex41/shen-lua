@@ -1748,6 +1748,14 @@ local function initialise()
   -- kernel; (stlib.initialise) installs its package info, arities, lambda
   -- forms, macros, datatypes and types. SHEN_NO_STDLIB=1 skips it.
   load_stdlib()
+  if os.getenv("SHEN_COMPOSE_PROLOG") == "on" then
+    local src = debug.getinfo(1, "S").source:match("^@(.*)[/\\][^/\\]*$")
+    local path = src and (src .. "/klambda-port/prolog.kl") or "klambda-port/prolog.kl"
+    local f = io.open(path, "r")
+    if not f then error("SHEN_COMPOSE_PROLOG=on but generated prolog layer is missing: " .. path, 0) end
+    local text = f:read("*a"); f:close()
+    for _, form in ipairs(R.read_all(text)) do P.eval(form) end
+  end
   return r
 end
 
