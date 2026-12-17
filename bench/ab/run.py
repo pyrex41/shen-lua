@@ -195,4 +195,4 @@ if __name__ == "__main__":
                 shen_file("deep", impl, f"{HERE}/deep.shen", HERE)
             elif which == "sustained":
                 cmd("sustained", impl, "list builders", ["luajit", "bench/list_builders_ab.lua", "3"], ROOTS[impl])
-    write_history(os.environ.get("PERF_SERIES", which))
+    write_history(os.environ.get("PERF_SERIES", "local") + "-" + which)
