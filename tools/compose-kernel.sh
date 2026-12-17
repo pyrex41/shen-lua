@@ -19,6 +19,8 @@ compose() {
 if [ "$1" = review ]; then
   src=$3
   compose --review-against "$2"
+  "$host" shen-compose --source "$src" --file sys.shen --file declarations.shen \
+    --layer "$root/port/kernel/dictionaries" --only-changed --reindent --review-against "$2"
   exit
 fi
 SHEN_KERNEL=43.9 SHEN_KERNEL_CACHE="$tmp" sh tools/kernel-deps.sh
@@ -36,24 +38,14 @@ if [ "$1" = check ]; then
   cmp "$tmp/lua.kl" "$tmp/overrides.kl"
 fi
 
-# Compose and lower the dictionary family independently for each source root.
-# Shen-compose rejects a layer that targets a file outside the selected root,
-# so sys.shen and declarations.shen are composed in separate invocations and
-# concatenated only after both outputs are checked.
-dict_source="$tmp/dictionary-overrides.shen"
-: > "$dict_source"
-for target in sys.shen declarations.shen; do
-  dlayer="$tmp/dict-layer-$target"
-  dout="$tmp/dict-out-$target"
-  mkdir "$dlayer" "$dout"
-  cp "$root/port/kernel/dictionaries/manifest.shen" "$dlayer/manifest.shen"
-  cp "$root/port/kernel/dictionaries/$target" "$dlayer/dictionaries.shen"
-  "$host" shen-compose --source "$src" --file "$target" \
-    --layer "$dlayer" --output "$dout" --only-changed --reindent
-  test -f "$dout/$target"
-  cat "$dout/$target" >> "$dict_source"
-done
-cp "$dict_source" "$tmp/overrides.shen"
+mkdir "$tmp/dict-out"
+compose_dict() {
+  "$host" shen-compose --source "$src" --file sys.shen --file declarations.shen \
+    --layer "$root/port/kernel/dictionaries" --output "$tmp/dict-out" --only-changed --reindent "$@"
+}
+compose_dict
+compose_dict --check
+cat "$tmp/dict-out/sys.shen" "$tmp/dict-out/declarations.shen" > "$tmp/overrides.shen"
 (cd "$tmp" && SHEN_KERNEL=43.9 SHEN_KL_DIR="$root/klambda/43.9" \
  SHEN_FASL=off SHEN_PROLOG_NATIVE=off "$root/bin/shen" "$root/tools/lower.shen")
 mv "$tmp/overrides.kl" "$tmp/dictionaries.kl"
