@@ -8,7 +8,7 @@
 # LUA selects the interpreter (default: luajit, the project's primary host).
 LUA ?= luajit
 
-.PHONY: all test certify golden test-all coverage help
+.PHONY: all test certify golden test-all coverage selfhost help
 
 all: test
 
@@ -18,6 +18,11 @@ help:
 	@echo "make golden    - typechecker and Prolog results against the golden corpus (LuaJIT)"
 	@echo "make test-all  - run both tiers"
 	@echo "make coverage  - run luacov over the port specs (best-effort)"
+	@echo "make selfhost SOURCE=... EXPECTED=... - rebuild and compare KLambda"
+
+selfhost:
+	@test -n "$(SOURCE)" -a -n "$(EXPECTED)" || (echo "usage: make selfhost SOURCE=... EXPECTED=..." >&2; exit 2)
+	tools/selfhost-kernel.sh "$(SOURCE)" "$(EXPECTED)"
 
 # test: PORT-AUTHORED specs only. Fast, deterministic, no canonical kernel run.
 # The unified runner aggregates pass/fail and exits nonzero on any failure.
