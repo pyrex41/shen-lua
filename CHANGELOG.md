@@ -5,6 +5,24 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-17
+
+### Changed
+
+- **Kernel: ShenOSKernel 43.9 is now the default.** 43.8, 43.7 and 43.4
+  remain selectable with `SHEN_KERNEL`. The 43.9 and 43.8 kernel sources and
+  test suites are vendored byte-for-byte from their release archives.
+- The port release reported by `(release)` is now `0.15.0`.
+
+### Provenance
+
+- 43.9 is `shen-sources` tag `shen-43.9`, commit
+  `27b73d288dfc82e198173b6d7b6689a1cfcb0011`, archive SHA-256
+  `c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d`.
+- 43.8 is `shen-sources` tag `shen-43.8`, commit
+  `23271d8a94d36836eb284489a4ef46b80aaf73b1`, archive SHA-256
+  `a5eded71af283896ed9ab7eccc39468a156185c22fc10c386829898225ffe912`.
+
 ## [0.14.0] - 2026-11-30
 
 ### Changed
