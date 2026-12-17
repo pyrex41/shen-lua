@@ -118,4 +118,18 @@ function M.load(root, names, evaluate, typed)
   return loaded
 end
 
+-- Evaluate source forms individually, allowing a host to replace a known
+-- source-form family with a portable implementation. `skip(form)` receives
+-- the parsed Shen form and must return true only for forms intentionally
+-- handled by an adapter. This keeps the module descriptor loader reusable for
+-- shen.lua, tests and a future FASL compiler.
+function M.eval_source(text, evaluate, skip, rewrite)
+  assert(type(evaluate) == "function", "evaluate callback is required")
+  local forms = R.read_all(text)
+  for _, original in ipairs(forms) do
+    local form = rewrite and rewrite(original) or original
+    if not (skip and skip(form)) then evaluate(form) end
+  end
+end
+
 return M
