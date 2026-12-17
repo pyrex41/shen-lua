@@ -8,6 +8,7 @@ local M = {
   list = {
     { version = "43.7", tests = 157, sigf = 467 },
     { version = "43.8", tests = 159, sigf = 467 },
+    { version = "43.9", tests = 159, sigf = 467 },
     { version = "43.4", tests = 154, sigf = 465 },
   },
 }
