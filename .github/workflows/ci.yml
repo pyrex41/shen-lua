@@ -75,3 +75,25 @@ jobs:
           tar -xzf kernel.tar.gz
           cd "$GITHUB_WORKSPACE"
           SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off luajit scripts/check-library-sources.lua
+
+  typed-locations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 169d9fab81473d16dd20a2096cb8ac9f6524bc12
+          path: .host
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Run library diagnostics against the composed 43.9 host
+        run: |
+          cp -R vendor .host/
+          cp port/*.lua .host/port/
+          cp shen_jit_*.lua library_loader.lua type_locations.lua .host/
+          cp test/fixtures/type-error-location.shen .host/test/fixtures/
+          cd .host
+          for mode in off on on; do
+            SHEN_TYPECHECK_NATIVE=require SHEN_FASL="$mode" luajit ../scripts/check-type-locations.lua
+          done
