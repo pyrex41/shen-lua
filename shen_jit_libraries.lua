@@ -4,7 +4,8 @@ local registration = require("shen_jit_registration")
 
 shen.boot{quiet = true}
 registration.install(shen.prims)
-local kl_dir = assert(os.getenv("SHEN_KL_DIR"), "SHEN_KL_DIR must point at the 43.9 kernel")
+assert(shen.eval("(version)") == "43.9", "library integration requires kernel 43.9")
+local kl_dir = os.getenv("SHEN_KL_DIR") or "klambda/43.9"
 shen.prims.F["load"](kl_dir .. "/extension-namespaces.kl")
 shen.prims.F["shen.x.namespaces.initialise"]()
 -- `use shen-jit` resolves through the namespace export table. Publish the
@@ -28,7 +29,7 @@ local exports = {"property", "same?", "dict-find", "pvar-offset", "bytes",
   "bit-not", "shift-left", "shift-right", "rotate32", "clz", "ctz", "popcount",
   "bswap32", "s64", "s64!"}
 local pairs = {}
-for _, name in ipairs(exports) do pairs[#pairs + 1] = "[" .. name .. " | " .. name .. "]" end
+for _, name in ipairs(exports) do pairs[#pairs + 1] = "[" .. name .. " | " .. (shen.prims.F["shen-jit."..name] and "shen-jit."..name or name) .. "]" end
 shen.eval("(shen.x.namespaces.publish shen-jit [" .. table.concat(pairs, " ") .. "])" )
 for _, path in ipairs({
   "vendor/shen-jit-v0.20/src-port/module.shen",
@@ -43,10 +44,6 @@ end
 shen.prims.F["shen-jit.module.initialise"]()
 shen.prims.F["shen-jit.struct.initialise"]()
 
-local names = {"option", "result", "numbers", "word", "words", "bytes", "buffer",
-  "native", "type-errors", "markdown", "prop", "regex", "io", "grammar", "json",
-  "egraph", "codec", "smt"}
-local loaded, failures = {}, {}
 local seen_sources = {}
 local function with_private_names(names, f)
   local P, R = shen.prims, shen.runtime
@@ -60,47 +57,33 @@ local function with_private_names(names, f)
   P.F["put"](key, prop, old, pv)
   if not ok then error(err, 0) end
 end
-for _, name in ipairs(names) do
-  local ok, err = pcall(function()
-    local descriptor = loader.read("vendor/shen-jit-v0.20", name)
-    loader.load("vendor/shen-jit-v0.20", {name}, function(path, _, source, checked)
-      -- This is the real shen.lua reader/evaluator path. A module source is
-      -- not transformed or mocked here.
+local function load(names)
+  return loader.load("vendor/shen-jit-v0.20", names, function(path, module, source, checked)
+      local name = module.name
       if not seen_sources[path] then
-        seen_sources[path] = true
-        if name == "json" then io.write("json source ", path, "\n") end
         shen.eval(checked and "(tc +)" or "(tc -)")
         local function evaluate_source()
           if name == "bytes" then
             -- Keep every ordinary Shen definition. Only nested define-native
             -- forms are removed because their registered byte_scans helpers
             -- provide the equivalent portable implementation.
-            local R = shen.runtime
-            local forms = R.read_all(source)
-            local top, items = forms[1], {}
-            local tail = top
-            while R.is_cons(tail) do items[#items + 1] = tail[1]; tail = tail[2] end
-            local directives, body_forms, body = {}, {}, false
-            for i = 3, #items do
-              local head = R.is_cons(items[i]) and items[i][1]
-              local directive = head and (head == R.intern("use") or head == R.intern("externals") or
-                head == R.intern("shadow") or head == R.intern("export") or head == R.intern("import"))
-              if not body and directive then directives[#directives + 1] = items[i]
-              else body = true; body_forms[#body_forms + 1] = items[i] end
-            end
-            local header = {items[1], items[2]}
-            for _, d in ipairs(directives) do if d ~= nil then header[#header + 1] = d end end
-            for _, form in ipairs(body_forms) do
-              local h = R.is_cons(form) and form[1]
-              if h ~= R.intern("define-native") and h ~= R.intern("shen-jit.guard") and h ~= R.intern("defmacro") then
-                local wrapped = {header[1], header[2]}
-                for i = 3, #header do wrapped[#wrapped + 1] = header[i] end
-                wrapped[#wrapped + 1] = form
-                shen.prims.eval(R.from_table(wrapped))
+            local R, F = shen.runtime, shen.prims.F
+            local forms = F["read-from-string"](source)
+            local replaced = {}
+            while R.is_cons(forms) do
+              local form = forms[1]
+              if R.is_cons(form) and form[1] == R.intern("shen-jit.native.define") then
+                local target = form[2][1].name
+                assert(F[target] and not replaced[target], "missing or duplicate native replacement " .. target)
+                replaced[target] = true
+              else
+                F.eval(form)
               end
+              forms = forms[2]
             end
-          elseif name == "json" then
-            shen.eval(source)
+            for _, n in ipairs({"find","span","span-back","lower!","hex","unhex!","decimal"}) do
+              assert(replaced["bytes."..n], "missing bytes native " .. n)
+            end
           else
             shen.eval(source)
           end
@@ -114,16 +97,14 @@ for _, name in ipairs(names) do
           evaluate_source()
         end
       end
-    end, descriptor.typed)
+      seen_sources[path] = true
   end)
-  if ok then loaded[#loaded + 1] = name else
-    local detail = tostring(err)
-    if type(err) == "table" and err.msg then detail = err.msg end
-    failures[#failures + 1] = name .. ": " .. detail
-  end
 end
-io.write("real modules loaded: ", #loaded, "/", #names, "\n")
-io.write("loaded names: ", table.concat(loaded, ", "), "\n")
-for _, failure in ipairs(failures) do io.write("FAIL: ", failure, "\n") end
-if #failures > 0 then os.exit(1) end
-return true
+
+return function(names)
+  local old = shen.prims.GLOBALS["shen.*tc*"]
+  local ok, value = pcall(load, names)
+  shen.prims.GLOBALS["shen.*tc*"] = old
+  if not ok then error(type(value) == "table" and value.msg or value, 0) end
+  return value
+end

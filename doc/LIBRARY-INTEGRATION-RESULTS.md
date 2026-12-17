@@ -1,31 +1,36 @@
-# L1–L4 integration results
+# Library execution on 43.9
 
-The real `.shenmod` sources were loaded through `library_loader`, the booted
-43.9 `shen.lua` evaluator and the explicit registration adapter. The
-43.9 `extension-namespaces.kl` is loaded and initialized with `P.eval`/the
-kernel loader. The upstream `src/port/module.shen` and `struct.shen` are then
-loaded and initialized. This made both `option` and `result` load successfully,
-with the remaining failures recorded rather than hidden.
+From the repository root set SHEN_KL_DIR to a verified 43.9 klambda
+directory when the default checkout still carries 43.7. Run
 
-| Module | Result in shen-lua | First observed blocker |
-|---|---|---|
-| option, result, numbers, word, words, bytes, buffer, native, type-errors, markdown, prop, regex, io, grammar, egraph, codec, smt | loaded | 17/18 modules load with explicit registration, private `count`/`find`/`trim`/`drop` shadowing and kernel namespace support. Bytes ordinary Shen definitions are evaluated one form at a time while only nested `define-native` bodies are removed and supplied by the registered portable byte-scan helpers. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. |
-| bytes | blocked | `fn: shen-jit.lower.builder is undefined` |
-| json | blocked | `attempt to apply a non-function` during namespace/module initialization. The source is retained and the failure remains fail-closed. |
+```sh
+shasum -a 256 -c vendor/shen-jit-v0.20/SHA256SUMS
+SHEN_FASL=off luajit scripts/check-library-sources.lua
+```
 
-The `bytes` blocker is intentional. `define-native` requires shen-jit's
-`lower.builder` compiler service. The portable path is to add a composed
-source layer whose byte operations call registered Lua helpers. No fake
-lowering implementation is installed in this qualification run. The
-integration test deduplicates source evaluation and exits nonzero whenever any
-module remains blocked.
+In a fresh process, require("shen_jit_libraries") returns a loader taking
+a Lua array of module names. It installs namespace support and the upstream
+module and struct definitions. Loading a module installs definitions and
+macros into the current Shen environment. Sources are marked complete only
+after successful evaluation. Use a fresh process after a failure.
 
-The pinned shen-jit binary was used independently to run upstream fixtures.
-`json` passed 89/89 and `regex` passed 111/111. The other fixture attempts
-reported concrete missing module or helper names, including `cursor.new`,
-`png-chunk.parse`, `egraph.verify-rule`, `prop.smt-models`, `smt-proof.shen`
-and `te.dir`. Grammar also assumes its test working directory. These are
-integration inputs for future adapters and are not represented as passing
-shen-lua qualification.
+All 18 descriptors initialize. The result fixture checks 11 assertions,
+and the unmodified markdown fixture includes a 16 MiB join. These run on
+shen-lua. Source evaluation switches tc mode per descriptor, but a full
+checked-load pass and the typed upstream clients remain UNKNOWN.
 
-L5 remains deferred. Datalog requires the isolate-backed `parallel` runtime.
+## Adaptations and remaining failures
+
+- The Shen reader expands bytes native definitions. The loader substitutes
+  seven registered scans, evaluates ordinary forms and checks the names.
+- Private count, find, trim and drop definitions temporarily shadow kernel
+  exports. The library requires the 43.9 namespace extension.
+- The Lua number boundary rejects fixnums beyond the exact safe range.
+  The upstream 62-bit fixnum domain remains incomplete. Byte buffers hold
+  boxed words. Numeric and pointer representation differ from native JIT.
+- Initial upstream runs found JSON boolean errors, regex error differences
+  and channel requirements, prop overflow, missing egraph and codec helpers,
+  and SMT precision and generator issues. No new exceptions are accepted.
+  Source initialization alone does not qualify these libraries.
+- The serial datalog path requires generated kernels and remains deferred.
+  Parallel isolates are outside this port's scope.
