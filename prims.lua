@@ -285,6 +285,31 @@ local function defprim(name, arity, fn)
 end
 P.defprim = defprim
 
+-- Register a compose-facing Lua primitive. Its Shen name remains in F for
+-- generic calls and debugging, while compiler.lua may emit the explicit ENV
+-- helper directly after registration. Registration is intentionally separate
+-- from defprim so only reviewed, direct-call-safe helpers bypass late lookup.
+local function defdirect(name, arity, fn, env_name)
+  assert(type(name) == "string" and type(arity) == "number" and type(fn) == "function")
+  env_name = env_name or ("LUA_" .. name:gsub("[^%w]", "_"):upper())
+  assert(name:match("^lua%.") and arity >= 0 and arity % 1 == 0, "invalid direct primitive")
+  assert(not F[name] and not C.DIRECT[name], "direct primitive already registered")
+  assert(env_name:match("^LUA_") and not (P.ENV and P.ENV[env_name]),
+    "direct helper must use an unused LUA_ environment key")
+  C.register_direct(name, env_name, arity)
+  defprim(name, arity, fn)
+  -- ENV is declared below. Keep the helper pending until the environment is
+  -- built, so embedders can register during primitive setup as well.
+  if P.ENV then
+    P.ENV[env_name] = fn
+  else
+    P._direct_env = P._direct_env or {}
+    P._direct_env[env_name] = fn
+  end
+  return env_name
+end
+P.defdirect = defdirect
+
 local function tonum(x)
   if type(x) ~= "number" then ERR("not a number: " .. R.to_str(x)) end
   return x
@@ -2954,6 +2979,10 @@ local ENV = {
   math = math, string = string, table = table,
 }
 P.ENV = ENV
+if P._direct_env then
+  for name, fn in pairs(P._direct_env) do ENV[name] = fn end
+  P._direct_env = nil
+end
 
 -- counted non-tail calls (runtime.lua stack segments, #93): the count slot,
 -- the segment runner and the trampoline for code outside a defun
