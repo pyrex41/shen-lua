@@ -185,3 +185,41 @@ Bifrost HEAD was rechecked at 6e053013. The CLI passed review, compose
 and check with #122. Hosted checks at 19:05 UTC still included queued jobs
 on #121 onward and active coverage jobs on earlier heads. No defaults
 are authorized by these observations. Whole-stack qualification is UNKNOWN.
+
+## Stock host and direct oracle, 2026-12-17
+
+| PR | Parent | Head | Evidence |
+|---|---|---|---|
+| #138 | #137 | 90cc555 | Property 68/68, egraph 49/49 and codec 31/31 on the macOS v0.20 executable. Port suite 2597/2597. Compiler flag restoration passed on exception. |
+| #139 | #138 | dd9ef97 | Scripted I/O 117/117, portable bytes 1640/1640, portable buffer 99/99. Bytecode introspection remains unsupported, full buffer 99/100. |
+| #140 | #139, #127, #126 | bc7c734 | Staged on stock 169d9fa. Location 3:50, two hook calls, zero fallback with FASL off/on/on. |
+| #141 | #134, #133, #132, #135 | d05369b | Both generators and list checks passed. All families opt-in together, strict 159/159, native 190, hooks 4, fallback 0. |
+| #142 | #140 | fdd62e3 | 43/43 scalar comparisons with pinned v0.20 wrapper on the 43.9 candidate. Covers shift masks, signed/unsigned comparison, overflow, mutation, copying, slicing, equality, identity and the eight bytes of one XXH64 digest. |
+
+Independent compiler review raised signed zero. Both LuaJIT and PUC 5.4.7
+returned zero with a negative infinite reciprocal for -1/math.huge.
+The direct v0.20 comparison also matched. The independent RNG concern
+was checked on a live full-range draw yielding 1306402047400102808. Integer
+boxes now hide the metatable. The source literal policy at #136 was revised
+after direct oracle comparison exposed one mismatch in 39 probes. Upstream
+reads the minimum decimal literal as a float. Computing the minimum via
+subtraction gives a fixnum. Both paths are tested in #142. The exact parser
+and JSON retain the full signed range.
+
+Local integration a50c710 staged the #139 library changes and #127
+diagnostics onto #126. An invalid run with FASL disabled and native
+required across every test failed 12 checks involving caches and custom
+fallback. Rerunning SHEN_KERNEL=43.9 make test under normal settings passed
+2749 checks across 49 specs. A separate native-required make certify passed
+159/159 with 190 native, four hooks and zero fallback. The stock host
+replayed JSON 89, grammar 91, egraph 49, io 117, portable bytes 1640,
+portable regex 110, codec 31, portable buffer 99, prop 68 and SMT 1054,
+all with zero reported failures. For codec pass the pinned macOS arm64
+v0.20 executable as the second argument to scripts/check-upstream.lua.
+The test supplies a scoped binary file read. No OS binding is claimed.
+#140 makes the host staging reproducible without adding the optional
+libraries to the release. The full a50c710 suite predates #142.
+
+Hosted checks at 19:19 UTC had 46 successes, 14 running, 109 queued.
+The 43.9 performance jobs on #128 were pending. CI, default migration,
+cross-architecture performance acceptance and final review remain UNKNOWN.
