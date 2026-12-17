@@ -787,6 +787,36 @@ local function compile_kernel(extsources, path, key, verbose)
   end
 end
 
+-- Load the generated compose layer after the pristine kernel and before native
+-- overrides. The release carries this file beside klambda/43.9. Custom
+-- SHEN_KL_DIR trees are opt-in through SHEN_COMPOSED_OVERRIDES, so older 43.4
+-- and 43.7 kernels never receive a 43.9 layer accidentally.
+local function composed_override_path()
+  local explicit = os.getenv("SHEN_COMPOSED_OVERRIDES")
+  if KERNEL_VERSION ~= "43.9" then return nil end
+  if explicit and explicit ~= "" then return explicit end
+  if os.getenv("SHEN_KL_DIR") then return nil end
+  return KLDIR .. "../../klambda-port/overrides.kl"
+end
+
+local function load_composed_overrides()
+  local path = composed_override_path()
+  if not path then return false end
+  local source = read_file(path)
+  if not source then
+    if os.getenv("SHEN_COMPOSED_OVERRIDES") then
+      error("cannot open composed overrides: " .. path, 0)
+    end
+    return false
+  end
+  for _, form in ipairs(R.read_all(source)) do
+    local chunk = P.load_chunk(C.compile_top(form), "@compose/overrides.kl")
+    local ok, err = pcall(chunk)
+    if not ok then error("composed override failed: " .. tostring(err), 0) end
+  end
+  return true
+end
+
 local function load_kernel(verbose)
   -- Embedded kernel (single-file bundle, see build/make-bundle.lua):
   -- P.KERNEL_CACHE_DATA holds a write_cache-format blob baked in at bundle
@@ -801,6 +831,7 @@ local function load_kernel(verbose)
       compile_kernel(assert(P.KL_SOURCES, "embedded kernel bytecode unusable and no embedded .kl sources"),
                      nil, nil, verbose)
     end
+    load_composed_overrides()
     install_native_overrides()
     return
   end
@@ -812,6 +843,7 @@ local function load_kernel(verbose)
     local cached = read_cache(path, key)
     if cached then
       if load_cached(cached, verbose, " (cached)") then
+        load_composed_overrides()
         install_native_overrides()
         return
       end
@@ -819,6 +851,7 @@ local function load_kernel(verbose)
     end
   end
   compile_kernel(sources, path, key, verbose)
+  load_composed_overrides()
   install_native_overrides()
 end
 
@@ -1677,6 +1710,9 @@ local function initialise()
 end
 
 P.load_kernel = function(verbose)
+  -- Compose layers call lua.* primitives while the kernel is loaded. Register
+  -- those direct-call entries before compiling the generated KL.
+  require("lua_interop").install(P)
   load_kernel(verbose)
   install_hush_load()   -- before install_fasl: fasl wrappers stay outermost
   install_fasl()   -- after native overrides so the declare wrapper composes
