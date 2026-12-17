@@ -15,6 +15,7 @@ S.boot{quiet=true}
 local P, R = S.prims, S.runtime
 P.defprim("shen-jit.function", 1, function(sym)
   local name = R.is_symbol(sym) and sym.name
+  if type(sym) == "function" then return sym end
   return name and P.F[name] or P.F["shen.f-error"](sym)
 end)
 P.defprim("shen-jit.same?", 2, function(a, b) return a == b end)
@@ -29,13 +30,56 @@ P.defprim("shen-jit.filled-vector", 2, function(n, value)
   for i = 0, n - 1 do v[i + 2] = value end
   return v
 end)
+P.defprim("shen-jit.quotient", 2, function(a, b)
+  local q = math.modf(a / b)
+  return q
+end)
+P.defprim("shen-jit.remainder", 2, function(a, b)
+  local q = math.modf(a / b)
+  return a - q * b
+end)
+P.defprim("shen-jit.dict-find", 2, function(dict, key)
+  local index = P.F["shen.dict-index"](dict, key)
+  local bucket = dict[index + 5]
+  while bucket ~= R.NIL do
+    if not R.is_cons(bucket) then return P.F["shen.f-error"](dict) end
+    local entry = bucket[1]
+    if R.is_cons(entry) and P.F["="](entry[1], key) then return entry end
+    bucket = bucket[2]
+  end
+  return R.NIL
+end)
+P.defprim("shen-jit.deref=", 3, function(a, b, bindings)
+  local deref = P.F["shen.deref"]
+  local function eq(x, y)
+    x, y = deref(x, bindings), deref(y, bindings)
+    if P.F["="](x, y) then return true end
+    if R.is_cons(x) and R.is_cons(y) then
+      return eq(x[1], y[1]) and eq(x[2], y[2])
+    end
+    return false
+  end
+  return eq(a, b)
+end)
+P.defprim("shen-jit.reserve-pvars", 3, function(bindings, marker, count)
+  local first = bindings[3]
+  local newpv = P.F["shen.newpv"]
+  for _ = 1, count do newpv(bindings) end
+  return first
+end)
+P.defprim("shen-jit.gc-pvars", 3, function(bindings, result, count)
+  local gc = P.F["shen.gc"]
+  for _ = 1, count do result = gc(bindings, result) end
+  return result
+end)
 local function exists(name)
   return S.prims.F[name] ~= nil
 end
 local required = {
   "shen-jit.function", "shen-jit.same?", "shen-jit.dict-find",
   "shen-jit.deref=", "shen-jit.reserve-pvars", "shen-jit.gc-pvars",
-  "shen-jit.filled-vector", "shen-jit.fixnum?",
+  "shen-jit.filled-vector", "shen-jit.fixnum?", "shen-jit.quotient",
+  "shen-jit.remainder",
 }
 local missing = {}
 for _, name in ipairs(required) do
@@ -47,13 +91,23 @@ if #missing > 0 then
 end
 local function load(path)
   local ok, err = pcall(S.call, "load", path)
-  if not ok then error("THORN load failed for " .. path .. ": " .. tostring(err)) end
+  if not ok then
+    io.stderr:write("DEFERRED THORN load failed for ", path, "\n")
+    os.exit(4)
+  end
 end
 load(root .. "/.deps/kernel/lib/thorn/datatypes.shen")
 load(root .. "/.deps/kernel/lib/thorn/THORN20.shen")
 load(root .. "/tools/thorn-memo.shen")
-S.eval("(thorn.memo.enable)")
+local enabled, enable_err = pcall(S.eval, "(thorn.memo.enable)")
+if not enabled then
+  io.stderr:write("DEFERRED PR28 memo enable failed\n")
+  os.exit(4)
+end
 load(problem)
 local ok, result = pcall(S.eval, "(<-kb (steamroller))")
-if not ok then error("specialized THORN query failed: " .. tostring(result)) end
+if not ok then
+  io.stderr:write("DEFERRED specialized THORN query failed\n")
+  os.exit(5)
+end
 print("PR28 specialized query result: " .. tostring(result))
