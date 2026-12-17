@@ -23,6 +23,21 @@ local shen = {}
 -- globals P.GLOBALS, reader R.read_all, printer R.to_str, ...).
 shen.prims   = P
 shen.runtime = R
+
+-- Strict text ingress for embedders. The lossless decoder consumes a
+-- malformed byte as one character. Only ASCII can legally have width one.
+-- Report the start of the first malformed sequence (one-based byte index).
+function shen.valid_utf8(s)
+  if type(s) ~= "string" then return false end
+  local i = 1
+  while i <= #s do
+    local cp, width = P.utf8.dec(s, i)
+    if width == 1 and cp >= 128 then return false, i end
+    i = i + width
+  end
+  return true
+end
+
 -- Exact decimal ingress and checked arithmetic for bounded integer data.
 -- Pass source TEXT to parse: a rounded Lua number cannot be repaired.
 shen.checked_integer = checked_integer.parse

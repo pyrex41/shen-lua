@@ -28,6 +28,19 @@ local function check(cond, name)
     io.write("FAIL: ", name, "\n")
   end
 end
+-- The embedding boundary is strict even though internal strings are lossless.
+for _, s in ipairs({"", "\0", "é中文😀", "\127\194\128\223\191", "\224\160\128",
+                    "\237\159\191\238\128\128", "\240\144\128\128\244\143\191\191"}) do
+  check(shen.valid_utf8(s), "valid UTF-8 boundary")
+end
+for _, s in ipairs({"\255", "\128", "\192\128", "\193\191", "\194", "\194x",
+                    "\224\128\128", "\237\160\128", "\237\191\191", "\226\130",
+                    "\240\128\128\128", "\240\144\128", "\244\144\128\128",
+                    "\245\128\128\128"}) do
+  local ok, at = shen.valid_utf8("é\0" .. s)
+  check(ok == false and at == 4, "malformed sequence offset")
+end
+check(shen.valid_utf8(nil) == false, "missing text")
 local function evs(src) return R.to_str(shen.eval(src)) end
 local function checkeq(src, want)
   local ok, got = pcall(evs, src)
