@@ -14,7 +14,8 @@ shen-lua runs Shen by compiling KLambda to Lua source. It bundles the
 ShenOSKernel 43.9, 43.8, 43.7 and 43.4 sources, extensions and precompiled
 standard libraries. SHEN_KERNEL selects a kernel and defaults to 43.9.
 Kernel bytes and release hashes are recorded in klambda/PROVENANCE.md and
-tools/kernel-deps.sh.
+tools/kernel-deps.sh. The generated 43.9 compose override is shipped in
+klambda-port/overrides.kl and loaded automatically for the bundled 43.9 tree.
 ]],
    homepage = "https://github.com/pyrex41/shen-lua",
    license = "BSD-3-Clause (Shen kernel: BSD)",
@@ -35,5 +36,5 @@ build = {
       checked_integer = "checked_integer.lua", repl = "repl.lua",
    },
    install = { bin = { shen = "bin/shen" } },
-   copy_directories = { "klambda" },
+   copy_directories = { "klambda", "klambda-port" },
 }
