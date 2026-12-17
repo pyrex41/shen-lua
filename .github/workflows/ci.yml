@@ -59,3 +59,19 @@ jobs:
 
       - name: Coverage (make coverage)
         run: make coverage LUA=luajit
+
+  library-sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Verify sources and exercise the pinned 43.9 library host
+        run: |
+          sha256sum -c vendor/shen-jit-v0.20/SHA256SUMS
+          cd "$RUNNER_TEMP"
+          curl -fsSL --max-time 120 --retry 2 https://github.com/Shen-Language/shen-sources/releases/download/shen-43.9/ShenOSKernel-43.9.tar.gz -o kernel.tar.gz
+          echo "c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d  kernel.tar.gz" | sha256sum -c -
+          tar -xzf kernel.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          SHEN_KL_DIR="$RUNNER_TEMP/ShenOSKernel-43.9/klambda" SHEN_FASL=off luajit scripts/check-library-sources.lua

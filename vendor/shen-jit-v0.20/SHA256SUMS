@@ -101,11 +101,14 @@ d732442a4bd81cf44a36ee09c2fd2c8f9a0641636da6fe90eeaf850e86298f13  vendor/shen-ji
 1a69a0a1d1cc908e938053ee434de9f29b19706bfbfb495db1bbbf62b905ee2f  vendor/shen-jit-v0.20/tests/json_stream.shen
 dec61da22e5feae5ed85b2bfb58eb8e380a0c942303e2144ab15cda4e79e21b0  vendor/shen-jit-v0.20/tests/json_typed.shen
 03e0032fcc075bc484afef252bb962d17ad0670ef4c12c217b5db66c3c2f8fa1  vendor/shen-jit-v0.20/tests/markdown.shen
+4e82dea0ef1f77a4dfb146efdb7e66af74ca5019e578ce5ae2de1b7cadc9a6c3  vendor/shen-jit-v0.20/tests/option_typed.shen
 e67209459116e0bf72223cb5b135045112b332195574ba5f72e0ba432602192a  vendor/shen-jit-v0.20/tests/prop.shen
 0797378e01211ef26ea1101b760ddbfd45a374d3cd463b1f32d6a645381128b4  vendor/shen-jit-v0.20/tests/prop_typed.shen
 a041b95217a88206af00e08917ed1743993758dba47c8b7124390e16f59e1f30  vendor/shen-jit-v0.20/tests/regex.shen
 abeaf9cd4f6866914cbc41f355a345460c80f5d3e6fb275125c5a70b921b39c2  vendor/shen-jit-v0.20/tests/regex_prop.shen
 b8693fe7863d2b0687762bedeb2cd86f3f7daeaa3e485006df3d179ddd77b7a8  vendor/shen-jit-v0.20/tests/regex_typed.shen
+e2eb97b32d340262bf634d02f7b425fe3baa3766f2d884a3a37eadd73dd105eb  vendor/shen-jit-v0.20/tests/result.shen
+0ad405d667adb2a7250a7ca0e70c7ab6f70724a69b4e8748030a0f3819629503  vendor/shen-jit-v0.20/tests/result_typed.shen
 3b83ba5d0fc2b7359770902c5b324a885d183c1a7312a4f4c543a2f6c62b4a10  vendor/shen-jit-v0.20/tests/smt-generate.shen
 0ccd4b341adc3c14e926cc803092660c0bb255a3aece4072dd7d928817c88f2b  vendor/shen-jit-v0.20/tests/smt-z3.sh
 088cba7a0828e70ce38a998f36bdb4d01e7cd8c753a06e4135011e421e0f7ba2  vendor/shen-jit-v0.20/tests/smt-z3.shen
@@ -114,6 +117,7 @@ c29150fd0af0dd543378941f0c3e29c67e8bc2fb4f4cf4c6543122b7c742b636  vendor/shen-ji
 209afe0d9d6925c01f5d9b9a22479f564143a2282fb2f7f68d032c3a2d1b506f  vendor/shen-jit-v0.20/tests/smt_refused.shen
 6a497ea228b062d27b65d82382c97166611513b81c95cd71f934f2eab731cccb  vendor/shen-jit-v0.20/tests/smt_typed.shen
 95faa42ff6285846730d4736c27bd968e77da021fe42c15e67885d75f0eca4e7  vendor/shen-jit-v0.20/tests/type-errors.shen
+d74c192778249736bf9468099a486225a72587170d065e6e61075290fbbd414c  vendor/shen-jit-v0.20/tests/typed.shen
 f327406265ce2c8a644ff4bcea634e697e979497d669a2fa6fee662c2fdb768b  vendor/shen-jit-v0.20/type-errors.shen
 f2e9bc8390decf6b360515ead42454f19e8901b5a5f8f54dee4eed715e30278c  vendor/shen-jit-v0.20/type-errors.shenmod
 5bcee50840bb8d09ba58397f2c19b20a54762dfc3a596550115475bb1d0a6f9c  vendor/shen-jit-v0.20/word-typed.shen

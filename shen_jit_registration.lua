@@ -18,6 +18,11 @@ local function install(P, name, fn, arity)
 end
 
 function M.install(P)
+  for name, fn in pairs(require("port.fixnum_bits")) do
+    local unary = name == "bit-not" or name == "bswap32" or name == "clz"
+               or name == "ctz" or name == "popcount"
+    install(P, "shen-jit." .. name, fn, unary and 1 or 2)
+  end
   local arities = {
     ["shen-jit.bytes"] = 1, ["shen-jit.bytes-length"] = 1,
     ["shen-jit.u8"] = 2, ["shen-jit.u8!"] = 3,
@@ -70,13 +75,21 @@ function M.install(P)
   install(P, "string->bytes", C.string_to_bytes, 1)
   install(P, "bytes-length", C.bytes_length, 1)
   install(P, "u8", C.u8, 2)
-  install(P, "tagged?", function(x, tag) return false end, 2)
+  local function tagged(x, tag)
+    return P.F["absvector?"](x) and x[1] > 0 and x[2] == tag
+  end
+  install(P, "shen-jit.tagged?", tagged, 2)
+  install(P, "shen-jit.struct-ref", function(x, i, size)
+    assert(P.F["absvector?"](x) and x[1] >= size, "struct-ref: bad record")
+    return P.F["<-address"](x, i)
+  end, 3)
   install(P, "sealed?", function(x) return false end, 1)
   install(P, "seal", function(x) return x end, 1)
-  install(P, "finally", function(x) return x end, 1)
+  install(P, "shen-jit.seal", P.F.seal, 1)
+  install(P, "shen-jit.sealed?", P.F["sealed?"], 1)
   install(P, "shen-jit.finally", function(work, cleanup)
-    local ok, value = pcall(work)
-    if type(cleanup) == "function" then cleanup() end
+    local ok, value = pcall(P.F.thaw, work)
+    P.F.thaw(cleanup)
     if not ok then error(value, 0) end
     return value
   end, 2)
