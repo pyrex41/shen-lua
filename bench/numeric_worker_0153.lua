@@ -35,8 +35,8 @@ end
 
 local function guarded_sum(n, a)
   if shen.prims.F["nw.sum"] == sum_binding and type(n) == "number" and
-     type(a) == "number" and a == a and
-     n == math.floor(n) and n >= 0 and n <= 100000 then
+     type(a) == "number" and math.abs(a) <= 2147483647 and a == math.floor(a) and
+     n == math.floor(n) and n >= 0 and n <= 65535 and a + n * (n + 1) / 2 <= 2147483647 then
     local x = a
     for i = n, 1, -1 do x = x + i end
     return x

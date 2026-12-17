@@ -5,6 +5,17 @@ local shen = require("shen")
 shen.boot{quiet=true}
 local P = shen.prims
 local R = shen.runtime
+-- Thawing twice must reuse all captures, including false and Shen NIL.
+local unpack = table.unpack or unpack
+local caps = {false, R.NIL, 0, "a", true, 6, 7, 8}
+for arity = 0, #caps do
+  local thunk = P.ENV.BIND(function(...)
+    assert(select("#", ...) == arity)
+    for j = 1, arity do assert(select(j, ...) == caps[j]) end
+    return arity
+  end, unpack(caps, 1, arity))
+  assert(P.APP(thunk) == arity and P.APP(thunk) == arity)
+end
 local thunk = P.ENV.BIND(function(a, b, c) return a + b + c end, 1, 2, 3)
 local function run(n)
   local v = 0
