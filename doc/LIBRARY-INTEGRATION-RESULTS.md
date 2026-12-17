@@ -28,7 +28,9 @@ checked-load pass and the typed upstream clients remain UNKNOWN.
 - The Lua number boundary rejects fixnums beyond the exact safe range.
   The upstream 62-bit fixnum domain remains incomplete. Byte buffers hold
   boxed words. Numeric and pointer representation differ from native JIT.
-- Initial upstream runs found JSON boolean errors, regex error differences
+- The zero-arity builder predicate permits local grammar compilation. JSON now
+  passes 84 of 89 upstream assertions. The remaining five involve large integer
+  bounds. Other upstream runs found regex error differences
   and channel requirements, prop overflow, missing egraph and codec helpers,
   and SMT precision and generator issues. No new exceptions are accepted.
   Source initialization alone does not qualify these libraries.
