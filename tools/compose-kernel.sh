@@ -12,8 +12,9 @@ mkdir "$tmp/layers"
 # independent of the opt-in family.
 cp "$root/port/kernel/manifest.shen" "$tmp/layers/manifest.shen"
 cp "$root/port/kernel/locations.shen" "$tmp/layers/"
+cp "$root/port/kernel/reader.shen" "$tmp/layers/"
 compose() {
-  "$host" shen-compose --source "$src" --file load.shen \
+  "$host" shen-compose --source "$src" --file load.shen --file reader.shen \
     --layer "$tmp/layers" --output "$tmp/out" --only-changed --reindent "$@"
 }
 if [ "$1" = review ]; then
@@ -30,7 +31,7 @@ tar -xzf "$tmp/ShenOSKernel-43.9.tar.gz" -C "$tmp"
 src="$tmp/ShenOSKernel-43.9/sources"
 compose
 compose --check
-cp "$tmp/out/load.shen" "$tmp/overrides.shen"
+cat "$tmp/out/load.shen" "$tmp/out/reader.shen" > "$tmp/overrides.shen"
 # Compile against the pristine host. The checked-in output is never an input.
 (cd "$tmp" && SHEN_KERNEL=43.9 SHEN_KL_DIR="$root/klambda/43.9" \
  SHEN_FASL=off SHEN_PROLOG_NATIVE=off "$root/bin/shen" "$root/tools/lower.shen")

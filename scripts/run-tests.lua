@@ -39,6 +39,7 @@ local specs = {
   "test/checked_integer_spec.lua",
   "test/codegen_diff_spec.lua",
   "test/compose_source_spec.lua",
+  "test/compose_typecheck_spec.lua",
   "test/compose_dictionaries_spec.lua",
   "test/compose_reader_spec.lua",
   "test/compose_list_strings_spec.lua",

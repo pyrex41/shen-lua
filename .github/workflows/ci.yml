@@ -75,3 +75,15 @@ jobs:
       - run: SHEN_KERNEL=43.9 SHEN_COMPOSE_READER=1 luajit test/compose_reader_spec.lua
       - run: SHEN_KERNEL=43.9 SHEN_COMPOSE_READER=1 luajit test/reader_native_spec.lua
       - run: SHEN_KERNEL=43.9 SHEN_COMPOSE_LAMBDA_ENTRY=1 luajit test/compose_lambda_entry_spec.lua
+      - name: Certify the combined opt-in families
+        env:
+          SHEN_KERNEL: "43.9"
+          SHEN_TYPECHECK_NATIVE: require
+          SHEN_COMPOSE_DICTIONARIES: "1"
+          SHEN_COMPOSE_READER: "1"
+          SHEN_COMPOSE_LIST_STRINGS: "1"
+          SHEN_COMPOSE_PROLOG: "on"
+          SHEN_COMPOSE_LAMBDA_ENTRY: "1"
+        run: |
+          luajit test/compose_typecheck_spec.lua
+          make certify
