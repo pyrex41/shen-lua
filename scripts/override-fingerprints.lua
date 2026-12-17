@@ -65,6 +65,7 @@ local EXCLUDED = {
   ["shen.compile-prolog"] = "boot FASL recorder wrapper, no kernel defun",
   ["shen.x.sha256-octets-host"] = "optional host FFI primitive",
   ["shen.my-read-byte"] = "reader host stream primitive",
+  ["set"] = "boot FASL recorder wrapper, no kernel defun",
 }
 for name, e in pairs(P.NATIVE_OVERRIDES or {}) do
   local file = SOURCE[name]
@@ -92,3 +93,8 @@ for _, line in ipairs(names) do
 end
 print(string.format("overrides=%d fingerprint=%08x", #names, h))
 for _, line in ipairs(names) do print(line) end
+for _, item in ipairs({{"dict", "shen.dict-index"}, {"dict", "shen.dict->"},
+  {"dict", "shen.<-dict"}, {"types", "shen.declare-with-signature"}}) do
+  local file, name = item[1], item[2]
+  print("dependency\t" .. file .. "\t" .. name .. "\t" .. TN.fingerprint_in(defs[file], name))
+end
