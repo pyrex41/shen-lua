@@ -31,7 +31,7 @@ local KERNEL_VERSION = require("kernels").select()
 local KLDIR = root .. "/klambda/" .. KERNEL_VERSION
 local composed = nil
 local composed_dictionaries = nil
-local composed_list_strings = nil
+local composed_reader = nil
 if KERNEL_VERSION == "43.9" then
   local path = root .. "/klambda-port/overrides.kl"
   local fh = assert(io.open(path, "rb"))
@@ -40,9 +40,9 @@ if KERNEL_VERSION == "43.9" then
   local dfh = assert(io.open(root .. "/klambda-port/dictionaries.kl", "rb"))
   composed_dictionaries = assert(dfh:read("*a"))
   dfh:close()
-  local lfh = assert(io.open(root .. "/klambda-port/list-strings.kl", "rb"))
-  composed_list_strings = assert(lfh:read("*a"))
-  lfh:close()
+  local rfh = assert(io.open(root .. "/klambda-port/reader.kl", "rb"))
+  composed_reader = assert(rfh:read("*a"))
+  rfh:close()
 end
 
 local function read_file(path)
@@ -131,7 +131,7 @@ emit("\nlocal KERNEL = " .. quote(blob) .. "\n")
 emit(("local KERNEL_VERSION = %q\n"):format(KERNEL_VERSION))
 emit("local COMPOSED_OVERRIDES = " .. (composed and quote(composed) or "nil") .. "\n")
 emit("local COMPOSED_DICTIONARIES = " .. (composed_dictionaries and quote(composed_dictionaries) or "nil") .. "\n")
-emit("local COMPOSED_LIST_STRINGS = " .. (composed_list_strings and quote(composed_list_strings) or "nil") .. "\n")
+emit("local COMPOSED_READER = " .. (composed_reader and quote(composed_reader) or "nil") .. "\n")
 
 emit([[
 
@@ -156,7 +156,7 @@ P.KERNEL_CACHE_DATA = KERNEL   -- boot.load_kernel() takes the embedded path
 P.KL_SOURCES = kl              -- source fallback for a foreign LuaJIT
 P.COMPOSED_OVERRIDES = COMPOSED_OVERRIDES
 P.COMPOSED_DICTIONARIES = COMPOSED_DICTIONARIES
-P.COMPOSED_LIST_STRINGS = COMPOSED_LIST_STRINGS
+P.COMPOSED_READER = COMPOSED_READER
 return require("shen")
 ]])
 
