@@ -29,6 +29,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y luajit
 
+      - name: Verify kernel and certification inputs against the release
+        run: make verify-kernel
+
       - name: Show interpreter
         run: luajit -v
 
