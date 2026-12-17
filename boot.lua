@@ -850,14 +850,37 @@ local function load_composed_dictionary_overrides()
   return true
 end
 
--- M4 list/string wrappers are opt-in and intentionally never follow a custom
--- SHEN_KL_DIR.  An embedded 43.9 host can provide the generated source via
--- P.COMPOSED_LIST_STRINGS; stock hosts use the checked-in artifact.
+-- Reader wrappers are a separate, opt-in family. Keep custom kernel paths
+-- native unless an explicitly supplied composed artifact is requested.
+local function load_composed_reader_overrides()
+  if KERNEL_VERSION ~= "43.9" then return false end
+  if os.getenv("SHEN_COMPOSE_READER") ~= "1" then return false end
+  if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_READER") then
+    return false
+  end
+  local explicit = os.getenv("SHEN_COMPOSED_READER")
+  local path = explicit or (KLDIR .. "../../klambda-port/reader.kl")
+  local source = explicit and read_file(path) or P.COMPOSED_READER or read_file(path)
+  if not source then error("cannot open composed reader overrides: " .. path, 0) end
+  for _, form in ipairs(R.read_all(source)) do
+    local chunk = P.load_chunk(C.compile_top(form), "@compose/reader.kl")
+    local ok, err = pcall(chunk)
+    if not ok then error("composed reader override failed: " .. tostring(err), 0) end
+  end
+  return true
+end
+
+-- List/string wrappers are opt-in. Embedded bundles provide their artifact
+-- through P.COMPOSED_LIST_STRINGS even though bundle construction sets
+-- SHEN_KL_DIR internally; custom kernel trees remain native unless an
+-- explicit artifact is supplied.
 local function load_composed_list_string_overrides()
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_LIST_STRINGS") ~= "1" then return false end
-  if os.getenv("SHEN_KL_DIR") then return false end
   local explicit = os.getenv("SHEN_COMPOSED_LIST_STRINGS")
+  if os.getenv("SHEN_KL_DIR") and not explicit and not P.COMPOSED_LIST_STRINGS then
+    return false
+  end
   local path = explicit or (KLDIR .. "../../klambda-port/list-strings.kl")
   local source = explicit and read_file(path) or P.COMPOSED_LIST_STRINGS or read_file(path)
   if not source then error("cannot open composed list/string overrides: " .. path, 0) end
@@ -886,6 +909,7 @@ local function load_kernel(verbose)
     load_composed_overrides()
     install_native_overrides()
     load_composed_dictionary_overrides()
+    load_composed_reader_overrides()
     load_composed_list_string_overrides()
     return
   end
@@ -900,6 +924,7 @@ local function load_kernel(verbose)
         load_composed_overrides()
         install_native_overrides()
         load_composed_dictionary_overrides()
+        load_composed_reader_overrides()
         load_composed_list_string_overrides()
         return
       end
@@ -910,6 +935,7 @@ local function load_kernel(verbose)
   load_composed_overrides()
   install_native_overrides()
   load_composed_dictionary_overrides()
+  load_composed_reader_overrides()
   load_composed_list_string_overrides()
 end
 
