@@ -123,10 +123,11 @@ end
 -- the parsed Shen form and must return true only for forms intentionally
 -- handled by an adapter. This keeps the module descriptor loader reusable for
 -- shen.lua, tests and a future FASL compiler.
-function M.eval_source(text, evaluate, skip)
+function M.eval_source(text, evaluate, skip, rewrite)
   assert(type(evaluate) == "function", "evaluate callback is required")
   local forms = R.read_all(text)
-  for _, form in ipairs(forms) do
+  for _, original in ipairs(forms) do
+    local form = rewrite and rewrite(original) or original
     if not (skip and skip(form)) then evaluate(form) end
   end
 end

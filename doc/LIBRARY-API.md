@@ -17,7 +17,8 @@ false as the fourth argument to load disables checking while retaining every
 source. The typed field is metadata. Sealing and execution of the full upstream
 suite require runtime support outside this descriptor parser.
 
-`eval_source` parses a source file into real Shen forms and accepts a narrow
-`skip(form)` predicate. The bytes port uses this only for `define-native`, whose
-bodies are implemented by portable byte-scan helpers. Ordinary forms continue
-through the booted kernel evaluator.
+`eval_source` parses a source file into real Shen forms and accepts narrow
+`skip(form)` and `rewrite(form)` hooks. The bytes port uses the rewrite hook to
+remove only nested `define-native` bodies, whose implementations are supplied
+by portable byte-scan helpers. Ordinary forms continue through the booted
+kernel evaluator.

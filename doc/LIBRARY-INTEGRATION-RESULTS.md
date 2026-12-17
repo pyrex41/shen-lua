@@ -9,7 +9,7 @@ with the remaining failures recorded rather than hidden.
 
 | Module | Result in shen-lua | First observed blocker |
 |---|---|---|
-| option, result, numbers, word, words, bytes, buffer, native, type-errors, markdown, prop, regex, io, grammar, egraph, codec, smt | loaded | 17/18 modules load with explicit registration, private `count`/`find`/`trim`/`drop` shadowing and kernel namespace support. The bytes `define-native` bodies are replaced by the registered portable byte-scan helpers. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. |
+| option, result, numbers, word, words, bytes, buffer, native, type-errors, markdown, prop, regex, io, grammar, egraph, codec, smt | loaded | 17/18 modules load with explicit registration, private `count`/`find`/`trim`/`drop` shadowing and kernel namespace support. Bytes ordinary Shen definitions are evaluated one form at a time while only nested `define-native` bodies are removed and supplied by the registered portable byte-scan helpers. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. |
 | bytes | blocked | `fn: shen-jit.lower.builder is undefined` |
 | json | blocked | `attempt to apply a non-function` during namespace/module initialization. The source is retained and the failure remains fail-closed. |
 
