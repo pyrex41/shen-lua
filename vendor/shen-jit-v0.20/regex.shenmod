@@ -1,0 +1,8 @@
+(shen.module
+  (version 1)
+  (name regex)
+  (requires numbers buffer bytes option)
+  (typed)
+  (sources tc- "regex/ir.shen" "regex/parse.shen" "regex/nfa.shen" "regex/dfa.shen"
+           tc+ "regex/run.shen"
+           tc- "regex/api.shen"))

@@ -1258,6 +1258,11 @@ local function ccall(form, env, tail)
     local ar = C.ARITY[name]
     if ar ~= nil then
       if #args == ar then
+        -- Opt-in library source can carry typed numeric values. Avoid
+        -- specializing those calls to host doubles while compiling it.
+        if C.library_numbers and (ARITH2[name] or name == "number?" or name == "=") then
+          return "F[" .. string.format("%q", name) .. "](" .. argstr .. ")"
+        end
         -- Track 1.1/1.2: inline 2-arg numeric prims to ENV fast-paths (ADD,
         -- SUB, ..., EQ) instead of an F-table hash lookup. The helpers guard on
         -- type(number) and fall back to F[name], preserving KL semantics + late

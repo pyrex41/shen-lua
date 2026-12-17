@@ -70,3 +70,30 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y luajit
       - run: make check-generated
+
+  library-sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Verify sources and exercise the pinned 43.9 library host
+        run: |
+          sha256sum -c vendor/shen-jit-v0.20/SHA256SUMS
+          export SHEN_KERNEL=43.9 SHEN_TYPECHECK_NATIVE=require SHEN_FASL=off
+          luajit scripts/check-type-locations.lua
+          SHEN_FASL=on luajit scripts/check-type-locations.lua
+          python3 scripts/check-library-arithmetic.py
+          luajit scripts/check-upstream.lua io
+          luajit scripts/check-upstream.lua bytes-portable
+          luajit scripts/check-upstream.lua buffer-portable
+          luajit scripts/check-library-kinds.lua
+          luajit scripts/check-upstream.lua prop
+          luajit scripts/check-upstream.lua egraph
+          luajit scripts/check-library-sealing.lua
+          luajit scripts/check-upstream.lua grammar
+          luajit scripts/check-library-boundary.lua
+          luajit scripts/check-upstream.lua json
+          luajit scripts/check-upstream.lua smt
+          luajit scripts/check-library-sources.lua
+          luajit scripts/check-upstream.lua regex-portable
