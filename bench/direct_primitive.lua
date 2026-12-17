@@ -1,27 +1,47 @@
--- Compare an explicitly direct Lua primitive with the ordinary F-table path.
--- Usage: luajit bench/direct_primitive.lua [iterations]
+-- Compare the same Lua implementation through a composed direct call and an
+-- ordinary F-table call. Measurements are interleaved to reduce drift.
+-- Usage: luajit bench/direct_primitive.lua [iterations] [samples] [-joff]
+local iterations = tonumber(arg[1]) or 1000000
+local samples = tonumber(arg[2]) or 7
+local jit_off = arg[3] == "-joff" or arg[1] == "-joff"
+if jit_off and jit then jit.off() end
+
 local shen = require("shen")
 shen.boot { quiet = true }
-local P = shen.prims
-local N = tonumber(arg[1]) or 10000000
-local direct_n = 0
-P.defdirect("lua.bench-direct", 1, function(x)
-  direct_n = direct_n + 1
-  return x + 1
-end, "LUA_BENCH_DIRECT")
-P.defprim("lua.bench-table", 1, function(x) return x + 1 end)
-local R = shen.runtime
+local P, R = shen.prims, shen.runtime
+local impl = function(x) return x + 1 end
+P.defdirect("lua.bench-direct", 1, impl, "LUA_BENCH_DIRECT")
+P.defprim("lua.bench-table", 1, impl)
 P.eval(R.read_all("(defun bench-direct (X) (lua.bench-direct X))")[1])
 P.eval(R.read_all("(defun bench-table (X) (lua.bench-table X))")[1])
-local clock = os.clock
+
 local function run(name)
   local f = P.F[name]
   local x = 0
-  local t = clock()
-  for _ = 1, N do x = f(x) end
-  return x, clock() - t
+  local t = os.clock()
+  for _ = 1, iterations do x = f(x) end
+  assert(x == iterations)
+  return os.clock() - t
 end
-local a, ta = run("bench-direct")
-local b, tb = run("bench-table")
-assert(a == N and b == N)
-print(string.format("iterations=%d direct=%.6fs table=%.6fs ratio=%.3f", N, ta, tb, ta / tb))
+local direct, table_path = {}, {}
+for i = 1, samples do
+  if i % 2 == 1 then
+    direct[i], table_path[i] = run("bench-direct"), run("bench-table")
+  else
+    table_path[i], direct[i] = run("bench-table"), run("bench-direct")
+  end
+end
+local function sorted(xs)
+  local out = {}
+  for i, v in ipairs(xs) do out[i] = v end
+  table.sort(out)
+  return out
+end
+local function stats(xs)
+  local s = sorted(xs)
+  return s[1], s[math.floor((#s + 1) / 2)]
+end
+local dmin, dmed = stats(direct)
+local tmin, tmed = stats(table_path)
+print(string.format("iterations=%d samples=%d jit=%s direct_min=%.6f direct_median=%.6f table_min=%.6f table_median=%.6f ratio_min=%.3f ratio_median=%.3f",
+  iterations, samples, jit_off and "off" or "on", dmin, dmed, tmin, tmed, dmin / tmin, dmed / tmed))
