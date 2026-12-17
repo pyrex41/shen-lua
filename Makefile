@@ -8,7 +8,7 @@
 # LUA selects the interpreter (default: luajit, the project's primary host).
 LUA ?= luajit
 
-.PHONY: all test certify golden test-all coverage help
+.PHONY: all test certify golden test-all coverage verify-kernel help
 
 all: test
 
@@ -18,6 +18,10 @@ help:
 	@echo "make golden    - typechecker and Prolog results against the golden corpus (LuaJIT)"
 	@echo "make test-all  - run both tiers"
 	@echo "make coverage  - run luacov over the port specs (best-effort)"
+	@echo "make verify-kernel - verify vendored kernel and tests against its release archive"
+
+verify-kernel:
+	@sh tools/kernel-deps.sh
 
 # test: PORT-AUTHORED specs only. Fast, deterministic, no canonical kernel run.
 # The unified runner aggregates pass/fail and exits nonzero on any failure.
