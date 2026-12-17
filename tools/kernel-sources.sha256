@@ -1,0 +1,3 @@
+# ShenOSKernel release archives used for vendored kernel imports.
+# Format: SHA256  release-asset  upstream-tag  upstream-commit
+c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d  ShenOSKernel-43.9.tar.gz  shen-43.9  27b73d288dfc82e198173b6d7b6689a1cfcb0011
