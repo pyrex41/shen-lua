@@ -7,6 +7,14 @@ local M = {}
 local buffer_mt = { __name = "shen-jit.buffer" }
 function buffer_mt:__len() return self.n end
 
+function buffer_mt:__eq(other)
+  if getmetatable(other) ~= buffer_mt or self.n ~= other.n then return false end
+  for i = 0, self.n - 1 do
+    if self[i] ~= other[i] then return false end
+  end
+  return true
+end
+
 local function is_buffer(x) return type(x) == "table" and getmetatable(x) == buffer_mt end
 local function memory(x)
   if is_buffer(x) then return x, x.n end
@@ -42,6 +50,7 @@ end
 
 local function range(b, i, width)
   local _, n = memory(b)
+  assert(type(width) == "number" and width >= 0 and width == math.floor(width), "bytes: invalid width")
   assert(type(i) == "number" and i >= 0 and i + width <= n and i == math.floor(i), "bytes: invalid index")
 end
 local function uint_le(b, i, width)
@@ -111,7 +120,7 @@ function M.bytes_to_string(b, start, count)
   start = start or 0
   count = count or (n - start)
   assert(type(start) == "number" and type(count) == "number", "bytes->string: invalid range")
-  assert(start >= 0 and count >= 0 and start + count <= n, "bytes->string: range out of bounds")
+  range(b, start, count)
   local out = {}
   for i = 0, count - 1 do out[i + 1] = string.char(M.u8(b, start + i)) end
   return table.concat(out)
@@ -128,55 +137,14 @@ end
 
 function M.same(a, b) return rawequal(a, b) end
 
-local function structural_equal(a, b, seen)
-  if a == b then return true end
-  if type(a) ~= type(b) or type(a) ~= "table" then return false end
-  seen = seen or {}
-  if seen[a] and seen[a][b] then return true end
-  seen[a] = seen[a] or {}; seen[a][b] = true
-  local n = math.max(a.n or 0, b.n or 0)
-  for i = 1, n do if not structural_equal(a[i], b[i], seen) then return false end end
-  for k,v in pairs(a) do
-    if k ~= "n" and not structural_equal(v, b[k], seen) then return false end
-  end
-  return true
-end
-
--- Find a Shen dictionary entry.  The portable representation is an array with
--- buckets at slots 5..capacity+4, where each bucket is a cons list of
--- [key | value] pairs.  Plain Lua tables are accepted for foundation tests.
+-- Use the selected kernel's bucket convention and equality, including the
+-- 43.4 hash convention. assoc returns the stored pair or Shen's empty list.
 function M.dict_find(d, key)
-  if type(d) ~= "table" then error("dict-find: expected dictionary") end
-  local tag = d[2]
-  local tag_name = type(tag) == "table" and tag.name or tag
-  if tag_name == "shen.dictionary" and type(d[3]) == "number" then
-    local cap = d[3]
-    local h = d.hash and d.hash(key, cap + 1) or nil
-    if h then
-      local bucket = d[h + 5]
-      while type(bucket) == "table" do
-        local pair = bucket[1]
-        if type(pair) == "table" and structural_equal(pair[1], key) then return pair end
-        bucket = bucket[2]
-      end
-      return nil
-    end
-    -- A native Shen dictionary stores its hash function in the runtime, not
-    -- in the value.  Scanning buckets is the portable fallback used until a
-    -- compose layer supplies the runtime hash callback.  It preserves the
-    -- entry ABI and works with Symbol keys whose identity is not string-based.
-    for slot = 5, cap + 4 do
-      local bucket = d[slot]
-      while type(bucket) == "table" do
-        local pair = bucket[1]
-        if type(pair) == "table" and structural_equal(pair[1], key) then return pair end
-        bucket = bucket[2]
-      end
-    end
-    return nil
-  end
-  if tag_name ~= "shen.dictionary" then return d[key] end
-  error("dict-find: malformed dictionary")
+  local F = require("prims").F
+  assert(F["shen.dict?"](d), "dict-find: expected dictionary")
+  local index = F["shen.dict-index"]
+  local slot = index and index(d, key) or F.hash(key, F["shen.dict-capacity"](d))
+  return F.assoc(key, F["shen.<-dict-bucket"](d, slot))
 end
 
 -- Exact XXH64 (seed zero), using a portable pair of unsigned 32-bit words.

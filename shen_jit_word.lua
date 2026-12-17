@@ -107,8 +107,8 @@ local function shift(a, n, arithmetic)
   end
   return norm(r)
 end
-function M.shl(a, n) return shift(a, n, false) end
-function M.shr(a, n) return shift(a, -n, false) end
+function M.shl(a, n) return shift(a, n % 64, false) end
+function M.shr(a, n) return shift(a, -(n % 64), false) end
 function M.sar(a, n)
   n = n % 64
   local r = shift(a, -n, false)

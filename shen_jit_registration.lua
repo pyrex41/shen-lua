@@ -55,7 +55,8 @@ function M.install(P)
   install(P, "shen-jit.property", function(key, prop, default)
     local pv = P.GLOBALS["*property-vector*"]
     local ok, value = pcall(P.F["get"], key, prop, pv)
-    return ok and value or default
+    if ok then return value end
+    return default
   end, 3)
   install(P, "property", P.F["shen-jit.property"], 3)
   install(P, "sqrt", math.sqrt, 1)
@@ -109,15 +110,34 @@ function M.install(P)
   install(P, "shen-jit.annotated", function(x) return x end, 1)
   install(P, "buffer.storage", function(x) return x end, 1)
   install(P, "word.t", function(x) return x end, 1)
+  -- Box words as ordinary little-endian byte buffers at the Shen boundary.
+  local function unbox(bytes, offset)
+    return {C.u16(bytes, offset), C.u16(bytes, offset + 2),
+            C.u16(bytes, offset + 4), C.u16(bytes, offset + 6)}
+  end
+  local function box(word)
+    local bytes = C.bytes(8)
+    for i = 1, 4 do C.u16_set(bytes, 2 * (i - 1), word[i]) end
+    return bytes
+  end
+  local shifts = {wshl=true, wshr=true, wsar=true, wrotl=true, wrotr=true}
   install(P, "shen-jit.word-op", function(op, a, b)
     local name = type(op) == "table" and op.name or tostring(op)
+    if name == "wget" then return box(unbox(a, b)) end
+    if name == "wof" then return box(W.of(a)) end
+    a = unbox(a, 0)
+    if name == "wfixnum" then return W.to_fixnum(a) end
+    if name == "wfloat" then return W.to_float(a) end
     local f = ({wof = W.of, wfixnum = W.to_fixnum, wfloat = W.to_float,
       ["w+"] = W.add, ["w-"] = W.sub, ["w*"] = W.mul,
       wand = W.band, wor = W.bor, wxor = W.bxor, wshl = W.shl,
       wshr = W.shr, wsar = W.sar, wrotl = W.rotl, wrotr = W.rotr,
       ["w<"] = W.lt, ["w<="] = W.le, ["wu<"] = W.ult, ["wu<="] = W.ule})[name]
     assert(f, "unsupported word operation " .. name)
-    return f(a, b)
+    if not shifts[name] then b = unbox(b, 0) end
+    local result = f(a, b)
+    if type(result) == "boolean" then return result end
+    return box(result)
   end, 3)
   -- `fn` and namespace externals consult the kernel arity property rather
   -- than the Lua-side FA table. Refresh it after installing adapter names.
