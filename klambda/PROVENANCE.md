@@ -3,7 +3,27 @@
 `<version>/` holds that kernel's `.kl` files and `../tests/<version>/` its test
 suite; `SHEN_KERNEL` selects one (`../kernels.lua`).
 
-## Default: ShenOSKernel 43.7
+## Default: ShenOSKernel 43.9
+
+Upstream composes the S43.1 base with its modifications/ layers. This port imports the resulting release files unchanged.
+
+- **Repository**: `Shen-Language/shen-sources`, tag `shen-43.9`, commit
+  `27b73d288dfc82e198173b6d7b6689a1cfcb0011`.
+- **Release asset**: `ShenOSKernel-43.9.tar.gz`; SHA-256
+  `c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d`.
+- The files under `43.9/` and `../tests/43.9/` are byte-identical to the
+  extracted release archive. `(version)` reports `43.9`.
+
+## Also carried: ShenOSKernel 43.8
+
+- **Repository**: `Shen-Language/shen-sources`, tag `shen-43.8`, commit
+  `23271d8a94d36836eb284489a4ef46b80aaf73b1`.
+- **Release asset**: `ShenOSKernel-43.8.tar.gz`; SHA-256
+  `a5eded71af283896ed9ab7eccc39468a156185c22fc10c386829898225ffe912`.
+- The files under `43.8/` and `../tests/43.8/` are byte-identical to the
+  extracted release archive. `(version)` reports `43.8`.
+
+## Also carried: ShenOSKernel 43.7
 
 - **Repository**: `Shen-Language/shen-sources`, tag `shen-43.7`
   (tag object `4112f674b3d22a962324564b512bfcc2f9ee90ae`), commit
