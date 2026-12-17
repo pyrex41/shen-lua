@@ -10,6 +10,7 @@
 
 (define port.emit
   [] -> ""
+  [X] -> (make-string "~R~%" (port.lower X))
   [X | Xs] -> (@s (make-string "~R~%~%" (port.lower X)) (port.emit Xs)))
 
 (write-to-file "overrides.kl" (port.emit (read-file "overrides.shen")))

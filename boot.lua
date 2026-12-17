@@ -819,6 +819,7 @@ local function load_composed_overrides()
     end
     return false
   end
+  P.COMPOSED_SOURCE = source
   for _, form in ipairs(R.read_all(source)) do
     local chunk = P.load_chunk(C.compile_top(form), "@compose/overrides.kl")
     local ok, err = pcall(chunk)
@@ -1510,7 +1511,10 @@ local function install_fasl()
     if outer and outer.deps then
       outer.deps[#outer.deps + 1] = { path = fpath, content = content }
     end
-    local key = fasl_key(content)
+    -- Replay executes the recorded forms directly, bypassing the layer.
+    -- Keep the layer code and source name in its FASL identity.
+    local key = fasl_key(P.COMPOSED_SOURCE and
+      (P.COMPOSED_SOURCE .. "\0" .. fname .. "\0" .. content) or content)
     local path = dir .. "/" .. key .. ".fasl"
     local cached = fasl_read(path)
     if cached then
@@ -1524,7 +1528,10 @@ local function install_fasl()
       local outer0 = FASL_STACK[#FASL_STACK]
       local saved_in_chunk = outer0 and outer0.in_chunk
       if outer0 then outer0.in_chunk = true end
+      local prior = P.GLOBALS["*checking-file*"]
+      if P.COMPOSED_SOURCE then P.GLOBALS["*checking-file*"] = fname end
       local ok, err = pcall(fasl_replay, cached)
+      if P.COMPOSED_SOURCE then P.GLOBALS["*checking-file*"] = prior end
       if outer0 then outer0.in_chunk = saved_in_chunk end
       if ok then
         fasl_log("hit  " .. fname .. " " .. key)
