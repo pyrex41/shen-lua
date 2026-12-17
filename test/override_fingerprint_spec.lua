@@ -44,7 +44,6 @@ end
 -- entry against the kernel entry over boundary-shaped values and malformed
 -- inputs. Errors are part of the observable result.
 local NIL = R.NIL
-local vals = { NIL, false, true, 0, 1, -1, 2^53 - 1, "", "shen", R.cons(1, R.cons(2, NIL)) }
 local cases = {
   ["length"] = {{R.cons(1, R.cons(2, NIL))}, {NIL}, {{1, 2}}},
   ["reverse"] = {{R.cons(1, R.cons(2, NIL))}, {NIL}},
@@ -63,6 +62,24 @@ local cases = {
   ["append"] = {{R.cons(1, NIL), R.cons(2, NIL)}, {NIL, "tail"}},
   ["=="] = {{0/0, 0/0}, {-0.0, 0.0}, {2^53 - 1, 2^53}},
 }
+local tuple = P.F["@p"](3, 5)
+local vector = P.F.vector(2)
+local id = function(x) return x end
+local list = R.cons(3, R.cons(5, NIL))
+for _, name in ipairs({"boolean?", "symbol?", "integer?", "variable?", "tuple?", "vector?", "empty?"}) do
+  cases[name] = {}
+  for _, x in ipairs({NIL, false, true, 0/0, -0.0, 2^53-1, 2^53, "é", R.intern("X"),
+                      R.intern("bar!"), tuple, vector, id, list, R.cons(2, 1)}) do
+    -- KL magless never terminates on NaN. Exercise NaN through equality instead.
+    if name ~= "integer?" or x == x then table.insert(cases[name], {x}) end
+  end
+end
+cases.fst, cases.snd = {{tuple}}, {{tuple}}
+cases.map = {{id, list}, {id, NIL}}
+cases["element?"] = {{5, list}, {1, list}}
+cases.difference = {{list, list}, {list, NIL}}
+cases.intersection = {{list, list}, {list, NIL}}
+cases.union = {{list, list}, {list, NIL}}
 local function result(f, args)
   local ok, x = pcall(f, unpack(args))
   if ok then return true, x end
@@ -94,21 +111,13 @@ do
       for i = #s, 1, -1 do out = R.cons(s:byte(i), out) end
       return out
     end
-    local input = bytes("(a) b")
+    -- The unmatched ')' leaves a nonempty tail. Checking the global
+    -- residue or an exhausted list would miss an implementation that copied it.
+    local input = bytes("a)b")
     local native_forms = e.native(input)
-    local native_tail = P.GLOBALS["shen.*residue*"]
-    local function has_tail(list, target)
-      while R.is_cons(list) do
-        if list == target then return true end
-        list = list[2]
-      end
-      return list == target
-    end
-    check(has_tail(input, native_tail), "native reader residue preserves input tail identity")
-    local input2 = bytes("(a) b")
-    local original_forms = e.original(input2)
-    local original_tail = P.GLOBALS["shen.*residue*"]
-    check(has_tail(input2, original_tail), "kernel reader residue preserves input tail identity")
+    local original_forms = e.original(input)
+    check(rawequal(native_forms[1], input[2]), "native parser returns the exact unconsumed tail")
+    check(rawequal(original_forms[1], input[2]), "kernel parser returns the exact unconsumed tail")
     check(equal(native_forms, original_forms), "native reader forms match kernel forms")
   end
 end
@@ -180,7 +189,7 @@ do
     -- 43.4's one-bucket kernel rejects this deliberately adversarial hash
     -- value before the comparison.  The absence fingerprint is the guard for
     -- that pre-43.5 contract; its ordinary dictionary suite covers operation.
-    check(true, "legacy kernel bucket contract is identified")
+    check(P.F["shen.dict-index"] == nil, "legacy kernel does not install dict-index")
   end
 end
 
