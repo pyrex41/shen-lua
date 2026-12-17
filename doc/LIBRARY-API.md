@@ -1,19 +1,18 @@
-# Library loader API
+# Library descriptor loader
 
-`library_loader.lua` is the L1 boundary between `.shenmod` metadata and the
-host Shen evaluator. It has no dependency on shen-jit.
+The loader supports the version 1 fields used by the vendored 18 modules.
+It parses the descriptor with the port's KL reader, resolves dependencies in
+order and hands every source to a callback. Use only trusted library roots.
 
 ```lua
 local loader = require "library_loader"
-local descriptors = loader.resolve("lib", {"json"})
-loader.load("lib", {"json"}, function(path, descriptor, source)
-  -- pass source to shen.lua's load/eval entry point
-end, false) -- false selects tc- sources; true selects tc+ sources
+local modules = loader.resolve("vendor/shen-jit-v0.20", {"json"})
+loader.load("vendor/shen-jit-v0.20", {"json"}, function(path, descriptor, source, check)
+  -- The evaluator must apply the check flag and restore the caller's tc mode.
+end)
 ```
 
-`parse` validates descriptor version 1 and returns `name`, `requires`,
-`typed`, and source records with `path` and `mode`. `resolve` returns a
-dependency-first ordering and rejects cycles. `load` leaves evaluation to the
-callback, so the runtime can use Shen's normal loader, a compiled FASL path or
-a test double. The callback receives the descriptor, allowing feature checks
-and provenance recording at the integration boundary.
+The fourth callback argument tracks tc+ and tc- in source order. Passing
+false as the fourth argument to load disables checking while retaining every
+source. The typed field is metadata. Sealing and execution of the full upstream
+suite require runtime support outside this descriptor parser.

@@ -1,41 +1,69 @@
--- Small, dependency-free loader for shen-jit style .shenmod descriptors.
--- Parsing is kept separate from evaluation so callers can choose typed or
--- untyped sources and provide their own Shen evaluator.
+-- Descriptor subset used by the pinned v0.20 library closure.
+local R = require("runtime")
 local M = {}
 
-local function words(s)
-  local out = {}
-  for w in s:gmatch("[^%s()]+") do out[#out + 1] = w end
-  return out
+local function array(value)
+  local items = {}
+  while R.is_cons(value) do
+    items[#items+1] = value[1]
+    value = value[2]
+  end
+  assert(value == R.NIL, "expected a proper list")
+  return items
 end
 
-local function field(text, name)
-  local body = text:match("%(" .. name .. "%s+([^\n]*)%)")
-  if not body then return nil end
-  return body
+local function identifier(s)
+  assert(type(s) == "string" and s:match("^[%w_%-]+$"), "invalid module identifier")
+  return s
+end
+
+local function symbol(x)
+  assert(getmetatable(x) == R.Symbol, "expected module symbol")
+  return identifier(x.name)
 end
 
 function M.parse(text)
-  assert(type(text) == "string", "module descriptor must be text")
-  assert(text:match("^%s*%(%s*shen%.module%s"), "not a shen.module descriptor")
-  local version = tonumber((field(text, "version") or ""):match("%d+"))
-  assert(version == 1, "unsupported shen.module descriptor version")
-  local name = (field(text, "name") or ""):match("[%w_%-]+")
-  assert(name, "module descriptor has no name")
-  local requires = words(field(text, "requires") or "")
-  local typed = text:match("%(%s*typed%s*%)") ~= nil
-  local sources = {}
-  local source_body = text:match("%(%s*sources%s+(.-)%s*%)") or ""
-  local mode = "both"
-  for token in source_body:gmatch("%S+") do
-    if token == "tc-" then mode = "untyped"
-    elseif token == "tc+" then mode = "typed"
-    elseif token:sub(1, 1) == '"' then
-      sources[#sources + 1] = {path = token:sub(2, -2), mode = mode}
+  local forms = R.read_all(text)
+  assert(#forms == 1, "expected one descriptor")
+  local form = array(forms[1])
+  assert(form[1] == R.intern("shen.module"), "expected shen.module")
+  local d = { requires = {}, sources = {}, typed = false }
+  local seen = {}
+  for i = 2, #form do
+    local f = array(form[i])
+    local name = symbol(f[1])
+    assert(not seen[name], "duplicate field " .. name)
+    seen[name] = true
+    if name == "version" then
+      assert(#f == 2 and f[2] == 1, "unsupported descriptor version")
+      d.version = 1
+    elseif name == "name" then
+      assert(#f == 2, "invalid name")
+      d.name = symbol(f[2])
+    elseif name == "typed" then
+      assert(#f == 1, "invalid typed field")
+      d.typed = true
+    elseif name == "requires" then
+      for j = 2, #f do d.requires[#d.requires+1] = symbol(f[j]) end
+    elseif name == "sources" then
+      local mode
+      for j = 2, #f do
+        local item = f[j]
+        if item == R.intern("tc+") or item == R.intern("tc-") then
+          mode = item.name == "tc+" and "typed" or "untyped"
+          assert(type(f[j+1]) == "string", "mode without source")
+        else
+          assert(mode and type(item) == "string" and item:match("^[%w_/-]+%.shen$")
+            and item:sub(1,1) ~= "/", "invalid module source")
+          d.sources[#d.sources+1] = { path = item, mode = mode }
+        end
+      end
+    else
+      error("unsupported descriptor field " .. name)
     end
   end
-  return {version = version, name = name, requires = requires, typed = typed,
-          sources = sources}
+  assert(d.version and d.name and #d.sources > 0, "incomplete descriptor")
+  return d
 end
 
 local function read_file(path)
@@ -47,8 +75,9 @@ local function read_file(path)
 end
 
 function M.read(root, name)
-  local path = root .. "/" .. name .. ".shenmod"
+  local path = root .. "/" .. identifier(name) .. ".shenmod"
   local d = M.parse(read_file(path))
+  assert(d.name == name, "mismatched module name")
   d.root, d.path = root, path
   return d
 end
@@ -79,12 +108,10 @@ function M.load(root, names, evaluate, typed)
   for _, d in ipairs(M.resolve(root, names)) do
     local count = 0
     for _, source in ipairs(d.sources) do
-      -- Typed modules include their untyped implementation and then the
-      -- typed companion. Untyped consumers only receive the tc- side.
-      if source.mode == "both" or source.mode == "untyped" or (typed and source.mode == "typed") then
-        evaluate(d.root .. "/" .. source.path, d, read_file(d.root .. "/" .. source.path))
-        count = count + 1
-      end
+      -- tc+ and tc- switch checking. Both contain required definitions.
+      local check = typed ~= false and source.mode == "typed"
+      evaluate(d.root .. "/" .. source.path, d, read_file(d.root .. "/" .. source.path), check)
+      count = count + 1
     end
     loaded[#loaded + 1] = {name = d.name, sources = count}
   end
