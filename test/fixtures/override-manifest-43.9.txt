@@ -8,6 +8,7 @@ assoc	2	kernel	sys	81a990dfb3216ae9
 boolean?	1	kernel	sys	d5d190a241caf376
 bound?	1	kernel	sys	a3ac0e7ce68591dc
 concat	2	kernel	sys	6babebea50f506cc
+declare	2	kernel	types	1866b2f72ce84ad3
 difference	2	kernel	sys	e355b481961eec8f
 element?	2	kernel	sys	081bbb3fd55f9ddd
 empty?	1	kernel	sys	16c13ee8ebf5b67e
@@ -35,6 +36,7 @@ read-file	1	kernel	reader	663a1de0683f35a2
 read-file-as-bytelist	1	kernel	reader	1ecf17114917b1a5
 read-file-as-string	1	kernel	reader	c5f0672ac1960ea8
 reverse	1	kernel	sys	a7c50e85f55c5fb7
+set	2	kernel	unmapped	absent	excluded=boot FASL recorder wrapper, no kernel defun
 shen.+string?	1	kernel	core	87c81261431b0dd7
 shen.<-out	1	kernel	yacc	c4ed60c94298957d
 shen.<alphanums>	1	kernel	reader	155b642d46ea7f3b
@@ -53,6 +55,7 @@ shen.bindv	3	kernel	prolog	2dc4d6612453b0d5
 shen.byte->digit	1	kernel	reader	20d7838f8834f41b
 shen.ccons?	1	kernel	yacc	eb94b477b3b75edb
 shen.comb	2	kernel	yacc	620f1411fc94b56f
+shen.compile-prolog	2	kernel	prolog	df76061d65412e0b
 shen.cons-form	1	kernel	reader	07507cf74ca9a097
 shen.deref	2	kernel	prolog	108e6076d2b40cf4
 shen.digit?	1	kernel	reader	095425c7194b3f6f
@@ -78,7 +81,9 @@ shen.parameters	1	kernel	core	6f04bc4de0508dc3
 shen.parse-failure	0	kernel	yacc	a2bbce5294d976c0
 shen.parse-failure?	1	kernel	yacc	80278f3fb2b885e9
 shen.proc-nl	1	kernel	writer	1d19271a26e77946
+shen.process-synonyms	1	kernel	macros	bf9f7ff7bea0b741
 shen.pvar?	1	kernel	prolog	b9f8c2027d513bc8
+shen.record-macro	2	kernel	macros	c4e5be283e5d0210
 shen.rep-X	3	kernel	core	fc983cf09d428050
 shen.reverse-help	2	kernel	sys	74d3205442cff5e6
 shen.str->bytes	1	kernel	reader	7be90bf71406036d
