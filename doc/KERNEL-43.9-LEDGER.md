@@ -247,3 +247,27 @@ run 50119520844 in make coverage since 17:54 UTC and performance run
 50130023452 queued. No coverage job on a current head was cancelled.
 
 The combined CI follow-up on #142 is e52af65.
+
+## Review disposition and P3
+
+Independent review of cfe2bf8 reported no guard regression and verified
+the 460 fingerprint and six custom-tree checks on 43.9. A compatibility
+review raised a loader API mismatch. Reproducing on e52af65 returned a
+function from require("shen_jit_libraries"), two descriptors for word and
+8000000000000000 for a left shift of one by minus one. The direct oracle
+also confirmed masked shift semantics. The reported table API was not
+present at the reviewed head. The fixture totals are pinned runtime counts,
+not counts of textual calls. SHA256SUMS binds the input files in CI.
+
+#144 350336b depends on #143. Both lowerers matched walk.kl and the full
+generated-source gate passed. Twelve differential forms passed with JIT
+enabled and disabled. The five-pair local arm64 KL and composed medians
+were 0.070251 and 0.028534 seconds with JIT, 0.091699 and 0.054592 without.
+See doc/P3-WALK.md on that branch. The experiment stays bench-only.
+Other P3 candidates, general closure changes beyond the trap trial, the
+two-architecture sustained gates and default removal of native installers
+remain open. No macrobenchmark acceptance is inferred.
+
+Superseded runs 50126681558, 50130271980, 50134594252 and 50136782696
+were confirmed cancelled. At 19:25 UTC #128 was still pending on both
+architectures. No approval, merge, release or tag is recorded.
