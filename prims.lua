@@ -2466,6 +2466,20 @@ function P.install_native_stdlib()
     return (s:gsub("~%%", "\n"))
   end
 
+  -- Reader compose helpers. These capture the kernel entry points before the
+  -- optional layer is loaded, preserving exact error behavior for values the
+  -- native fast paths do not accept.
+  local orig_read_from_string = F["read-from-string"]
+  local orig_read_from_string_unprocessed = F["read-from-string-unprocessed"]
+  local function reader_read_from_string(s)
+    if type(s) ~= "string" then return orig_read_from_string(s) end
+    return F["shen.process-sexprs"](F["compile"](F["shen.<s-exprs>"], str_to_bytes(s)))
+  end
+  local function reader_read_from_string_unprocessed(s)
+    if type(s) ~= "string" then return orig_read_from_string_unprocessed(s) end
+    return F["compile"](F["shen.<s-exprs>"], str_to_bytes(s))
+  end
+
   -- Compile-path: define/yacc parser + free-var analysis (port-performance.md
   -- "source processing"). Called once per token / per define, not at runtime.
   local orig_analyse_var = F["shen.analyse-variable?"]
@@ -2564,6 +2578,13 @@ function P.install_native_stdlib()
   install("shen.<multiline>", multiline_p, 1)
   install("shen.<s-exprs>", s_exprs, 1)
   install("shen.cons-form", cons_form, 1)
+  P.defdirect("lua.reader-read-from-string", 1, reader_read_from_string, "LUA_READER_READ_FROM_STRING")
+  P.defdirect("lua.reader-read-from-string-unprocessed", 1, reader_read_from_string_unprocessed, "LUA_READER_READ_FROM_STRING_UNPROCESSED")
+  P.defdirect("lua.reader-s-exprs", 1, s_exprs, "LUA_READER_S_EXPRS")
+  P.defdirect("lua.reader-strcontents", 1, strcontents, "LUA_READER_STRCONTENTS")
+  P.defdirect("lua.reader-alphanums", 1, alphanums, "LUA_READER_ALPHANUMS")
+  P.defdirect("lua.reader-whitespaces", 1, whitespaces, "LUA_READER_WHITESPACES")
+  P.defdirect("lua.reader-cons-form", 1, cons_form, "LUA_READER_CONS_FORM")
   install("shen.<strcontents>", strcontents, 1)
   install("shen.<alphanums>", alphanums, 1)
   install("shen.<whitespaces>", whitespaces, 1)
