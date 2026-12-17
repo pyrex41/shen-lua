@@ -82,6 +82,7 @@ jobs:
           SHEN_FASL=on luajit scripts/check-type-locations.lua
           SHEN_FASL=on luajit scripts/check-type-locations.lua
           python3 scripts/check-library-arithmetic.py
+          python3 scripts/compare-library-abi.py
           luajit scripts/check-upstream.lua io
           luajit scripts/check-upstream.lua bytes-portable
           luajit scripts/check-upstream.lua buffer-portable

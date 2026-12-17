@@ -26,6 +26,12 @@ function M.install(P)
   end
   install(P, "shen-jit.integer-text", E.decimal, 1)
   install(P, "shen-jit.parse-integer", E.parse, 1)
+  install(P, "shen-jit.decimal-float", function(text)
+    assert(type(text) == "string" and text:match("^[+-]?%d+$"), "invalid decimal")
+    local n = tonumber(text .. ".0")
+    assert(n and math.abs(n) < math.huge, "decimal literal out of range")
+    return P.F["shen-jit.float"](n)
+  end, 1)
   local arities = {
     ["shen-jit.bytes?"] = 1, ["shen-jit.bytes"] = 1, ["shen-jit.bytes-length"] = 1,
     ["shen-jit.u8"] = 2, ["shen-jit.u8!"] = 3,
