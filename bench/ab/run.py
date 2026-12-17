@@ -39,7 +39,7 @@ def record_trace(impl, output):
     # LuaJIT -jv reports aborted attempts as `[TRACE --- ... -- NYI: ...]`
     # or `blacklisted`, rather than using the word "abort".
     stats["aborts"] += len(re.findall(
-        r"^\[TRACE --- .*-- (?:NYI|blacklisted|too many|error):", output, re.M | re.I))
+        r"^\[TRACE --- ", output, re.M | re.I))
     stats["flushes"] += len(re.findall(r"^\[TRACE flush\]", output, re.M))
 
 def run_checked(argv, **kwargs):
@@ -113,7 +113,7 @@ def write_history(series):
         commit = meta["commit"] or "unknown"
         variant = re.sub(r"[^A-Za-z0-9_.-]+", "_", meta["jit_tuning"])
         out = os.path.join(root, "perf-history", "runs", machine, series,
-                           f"{commit}-{impl}-{variant}.json")
+                           f"{commit}-{impl}-{variant}-{meta['trap_factory']}.json")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         payload = {
             "schema": 1,
@@ -157,8 +157,12 @@ def cmd(suite, impl, key, argv, cwd, extra=None, parse=None):
     return p
 if __name__ == "__main__":
     which = sys.argv[1]; n = int(sys.argv[2])
-    for i in range(n):
+    if which == "boot":
         for impl in ("base", "new"):
+            run_checked([f"{ROOTS[impl]}/bin/shen", "-e", "(+ 1 2)"],
+                        cwd=B, env=env(impl), capture_output=True, text=True)
+    for i in range(n):
+        for impl in (("base", "new") if i % 2 == 0 else ("new", "base")):
             if which == "micro":
                 shen_file("micro", impl, f"{HERE}/micro.shen", HERE)
                 shen_file("curried", impl, f"{HERE}/curmain.shen", HERE)
