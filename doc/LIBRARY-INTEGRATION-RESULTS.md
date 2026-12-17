@@ -9,11 +9,9 @@ with the remaining failures recorded rather than hidden.
 
 | Module | Result in shen-lua | First observed blocker |
 |---|---|---|
-| option, result, numbers, word, words, buffer, native, type-errors, prop, io, egraph, codec, smt | loaded | 13/18 modules load with explicit registration, private `count`/`find` shadowing and kernel namespace support. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. `guard`, `builder?`, `unprepared` and related optimizer metadata are no-ops. |
+| option, result, numbers, word, words, buffer, native, type-errors, markdown, prop, regex, io, grammar, egraph, codec, smt | loaded | 16/18 modules load with explicit registration, private `count`/`find`/`trim`/`drop` shadowing and kernel namespace support. Pointer predicates reject portable buffers and pointer-address rejects non-FFI values. `guard`, `builder?`, `unprepared` and related optimizer metadata are no-ops. |
 | bytes | blocked | `fn: shen-jit.lower.builder is undefined` |
-| markdown, json | blocked | portable byte scan receives a Shen buffer/view table where its current Lua oracle expects a byte index (`port/byte_scans.lua:28`) |
-| regex | blocked | `fn: regex.bs-to-ranges is undefined` |
-| grammar | blocked | `fn: grammar.members is undefined` |
+| json | blocked | `attempt to apply a non-function` in the portable `finally` adapter during module initialization |
 
 The `bytes` blocker is intentional. `define-native` requires shen-jit's
 `lower.builder` compiler service. The portable path is to add a composed

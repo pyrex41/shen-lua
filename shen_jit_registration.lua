@@ -66,13 +66,25 @@ function M.install(P)
   install(P, "shen-jit.pointer-address", function(x)
     error("pointer-address: value is not a LuaJIT FFI pointer", 2)
   end, 1)
+  install(P, "string->bytes", C.string_to_bytes, 1)
+  install(P, "bytes-length", C.bytes_length, 1)
+  install(P, "u8", C.u8, 2)
+  install(P, "tagged?", function(x, tag) return false end, 2)
+  install(P, "sealed?", function(x) return false end, 1)
+  install(P, "seal", function(x) return x end, 1)
+  install(P, "finally", function(x) return x end, 1)
   -- `guard` is optimizer metadata in shen-jit. It has no portable runtime
   -- effect, so the source-form call returns its argument unchanged.
   install(P, "shen-jit.guard", function(x) return x end, 1)
   install(P, "guard", P.F["shen-jit.guard"], 1)
   install(P, "shen-jit.builder?", function(x) return false end, 1)
   install(P, "builder?", P.F["shen-jit.builder?"], 1)
-  install(P, "bytes.constant?", function(x) return true end, 1)
+  local function constant(x)
+    if type(x) == "number" or type(x) == "string" or x == R.NIL then return true end
+    if R.is_cons(x) then return constant(x[1]) and constant(x[2]) end
+    return false
+  end
+  install(P, "bytes.constant?", constant, 1)
   install(P, "bytes.class", B.class, 1)
   install(P, "bytes.class-not", B.class_not, 1)
   install(P, "bytes.find", B.find, 4)

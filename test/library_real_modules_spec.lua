@@ -18,6 +18,7 @@ local exports = {"property", "same?", "dict-find", "pvar-offset", "bytes",
   "save-closed", "save-executable", "seal", "sealed?", "sealing", "bytes->string",
   "bytes-length", "function", "sqrt", "truncate", "pointer?", "pointer-address", "guard", "builder?",
   "bytes.constant?", "before-save",
+  "string->bytes", "tagged?", "sealed?", "seal", "finally",
   "bytes.class", "bytes.class-not", "bytes.find", "bytes.span", "bytes.span-back",
   "bytes.lower!", "bytes.lower", "bytes->string", "bytes.hex", "bytes.unhex!", "bytes.decimal",
   "unprepared",
@@ -60,20 +61,23 @@ local function with_private_names(names, f)
 end
 for _, name in ipairs(names) do
   local ok, err = pcall(function()
-    loader.load("vendor/shen-jit-v0.20", {name}, function(path, _, source)
+    local descriptor = loader.read("vendor/shen-jit-v0.20", name)
+    loader.load("vendor/shen-jit-v0.20", {name}, function(path, _, source, checked)
       -- This is the real shen.lua reader/evaluator path. A module source is
       -- not transformed or mocked here.
       if not seen_sources[path] then
         seen_sources[path] = true
-        if name == "words" then
-          with_private_names({"count"}, function() shen.eval(source) end)
+        shen.eval(checked and "(tc +)" or "(tc -)")
+        if name == "words" or name == "markdown" or name == "regex" then
+          local private = name == "words" and {"count"} or (name == "regex" and {"find"} or {"trim", "find", "drop"})
+          with_private_names(private, function() shen.eval(source) end)
         elseif name == "egraph" then
           with_private_names({"find"}, function() shen.eval(source) end)
         else
           shen.eval(source)
         end
       end
-    end, false)
+    end, descriptor.typed)
   end)
   if ok then loaded[#loaded + 1] = name else
     local detail = tostring(err)
