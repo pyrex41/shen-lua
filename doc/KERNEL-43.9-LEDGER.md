@@ -223,3 +223,27 @@ libraries to the release. The full a50c710 suite predates #142.
 Hosted checks at 19:19 UTC had 46 successes, 14 running, 109 queued.
 The 43.9 performance jobs on #128 were pending. CI, default migration,
 cross-architecture performance acceptance and final review remain UNKNOWN.
+
+## Combined source guard and client replay
+
+#143 cfe2bf8 replays #126 and #125 on #141. All four selectors passed
+460 override checks apiece. Custom source checks passed 6/5/4/4 in
+descending version order, including explicit optional paths on a modified
+43.9 tree. The combined opt-in workflow passed strict 159/159 with 190
+native, four hook calls and zero fallback. No KNOWN entries changed.
+
+#142 fdd62e3 repeated all ten client suites listed above on the separate
+43.9 archive with the same pass counts. The workflow follow-up uses
+scripts/stage-439-clients.sh to resolve the adjacent compiler changes in
+isolated copies of #126 and #143. Both staged compilers matched their
+locally tested counterparts byte for byte. On #143 with every family on,
+the 43 probes matched. All 18 requested module descriptors initialized,
+the result and markdown checks passed, and FASL off/on/on each reported
+3:50 [51,52), two hook calls and no fallback. The workflow records the
+exact flags. Staging does not change either release checkout.
+
+At 19:23 UTC the upstream Bifrost HEAD was still 6e053013. GitHub showed
+run 50119520844 in make coverage since 17:54 UTC and performance run
+50130023452 queued. No coverage job on a current head was cancelled.
+
+The combined CI follow-up on #142 is e52af65.
