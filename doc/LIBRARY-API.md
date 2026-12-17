@@ -22,3 +22,15 @@ suite require runtime support outside this descriptor parser.
 remove only nested `define-native` bodies, whose implementations are supplied
 by portable byte-scan helpers. Ordinary forms continue through the booted
 kernel evaluator.
+
+### Optional checked loading on the composed 43.9 host
+
+In a fresh interpreter with the compatibility libraries available, use
+`local result, err, location = require("type_locations").load(path)`.
+On error the second result contains the original exception. The third is
+the upstream locator's text when it classified and located a type failure.
+A pre-existing user hook takes precedence. Ordinary boot and certification
+do not load this diagnostic module. Loading is synchronous and changes the
+global typechecker temporarily, so serialize calls into the interpreter.
+The CI diagnostic job uses the 43.9 host from #126 and the L2 files from
+this branch. A stock 43.7 checkout lacks the required failure-hook dispatch.
