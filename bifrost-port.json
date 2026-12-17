@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "shen-lua",
+  "groups": [{
+    "source": "sources",
+    "files": ["sys.shen"],
+    "layers": ["port/bifrost"],
+    "only_changed": true
+  }]
+}
