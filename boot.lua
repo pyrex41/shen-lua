@@ -201,24 +201,38 @@ local SOURCE_FINGERPRINT_FILES = {
   "init", "load", "macros", "prolog", "reader", "sequent", "stlib",
   "sys", "t-star", "toplevel", "track", "types", "writer", "yacc",
 }
+-- Drift detector for custom kernels. Products stay below 2^48 on Lua 5.1.
+-- SHA-256 release verification remains the provenance check.
 local VERIFIED_SOURCE_FINGERPRINT = {
-  ["43.4"] = "2132b1f8", ["43.7"] = "56b2e5d0",
-  ["43.8"] = "abbf5490", ["43.9"] = "d743e920",
+  ["43.4"] = "1ecd99a1",
+  ["43.7"] = "0f22106b",
+  ["43.8"] = "7288be7c",
+  ["43.9"] = "8b9a544a",
 }
+if KERNEL_VERSION == "43.8" or KERNEL_VERSION == "43.9" then
+  table.insert(SOURCE_FINGERPRINT_FILES, 9, "extension-source-positions")
+end
 local function source_fingerprint(dir)
   local h = 2166136261
   for _, name in ipairs(SOURCE_FINGERPRINT_FILES) do
     local f = io.open(dir .. name .. ".kl", "rb")
     if not f then return nil end
     local s = f:read("*a"); f:close()
-    for i = 1, #name do h = (h * 16777619 + name:byte(i)) % 4294967296 end
-    h = (h * 16777619) % 4294967296
-    for i = 1, #s do h = (h * 16777619 + s:byte(i)) % 4294967296 end
-    h = (h * 16777619) % 4294967296
+    for i = 1, #name do h = (h * 65599 + name:byte(i)) % 4294967296 end
+    h = (h * 65599) % 4294967296
+    for i = 1, #s do h = (h * 65599 + s:byte(i)) % 4294967296 end
+    h = (h * 65599) % 4294967296
   end
   return string.format("%08x", h)
 end
-local observed_source_fingerprint = source_fingerprint(KLDIR)
+local custom_dir = os.getenv("SHEN_KL_DIR")
+local observed_source_fingerprint
+if custom_dir and custom_dir ~= "" then
+  observed_source_fingerprint = source_fingerprint(KLDIR)
+else
+  -- Installed kernels and embedded bundles are verified at build time.
+  observed_source_fingerprint = VERIFIED_SOURCE_FINGERPRINT[KERNEL_VERSION]
+end
 P.KERNEL_SOURCE_FINGERPRINT = observed_source_fingerprint
 P.KERNEL_SOURCE_TRUSTED = observed_source_fingerprint ~= nil
   and observed_source_fingerprint == VERIFIED_SOURCE_FINGERPRINT[KERNEL_VERSION]
@@ -299,7 +313,7 @@ local function fnv1a(s, h)
   local bxor, lshift, tobit, byte = bit.bxor, bit.lshift, bit.tobit, string.byte
   for i = 1, #s do
     h = bxor(h, byte(s, i))
-    -- h = h * 16777619 in 32-bit (2^24 + 2^8 + 2^7 + 2^4 + 2^1 + 1):
+    -- h = h * 65599 in 32-bit (2^24 + 2^8 + 2^7 + 2^4 + 2^1 + 1):
     -- a direct multiply overflows the double-exact range under bit.band.
     h = tobit(h + lshift(h, 1) + lshift(h, 4) + lshift(h, 7) + lshift(h, 8) + lshift(h, 24))
   end

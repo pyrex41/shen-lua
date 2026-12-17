@@ -32,6 +32,11 @@ check(e:find("overrides=", 1, true) ~= nil and not e:find("overrides=0", 1, true
 local m = run(modified)
 check(m:find("trusted=false", 1, true) ~= nil, "modified custom kernel is untrusted")
 check(m:find("overrides=0", 1, true) ~= nil, "modified custom kernel disables overrides")
+if K == "43.8" or K == "43.9" then
+  local ext = assert(io.open(exact .. "/extension-source-positions.kl", "ab"))
+  ext:write("\n"); ext:close()
+  check(run(exact):find("trusted=false", 1, true), "source positions drift detected")
+end
 os.execute("rm -rf " .. q(base))
 print(string.format("kernel_source_guard_spec: %d pass, %d fail", npass, nfail))
 os.exit(nfail == 0 and 0 or 1)
