@@ -151,4 +151,16 @@ if failed > 0 then print("FAILED: " .. failed .. " test(s) failed"); os.exit(1) 
 if passed ~= EXPECTED then
   print("FAILED: " .. passed .. " test(s) ran, expected " .. EXPECTED); os.exit(1)
 end
+if os.getenv("SHEN_TYPECHECK_NATIVE") == "require" then
+  local counts = assert(require("typecheck_native").dispatch_counts, "native dispatch missing")
+  print(("Dispatch: native=%d hook_kl=%d fallback=%d"):format(
+    counts.native, counts.hook, counts.fallback))
+  assert(counts.fallback == 0, "unexpected KL fallback during strict certification")
+  if not os.getenv("SHEN_EXPECTED_TESTS") or os.getenv("SHEN_NO_STDLIB") == "1" then
+    assert(counts.native > 0, "no native typechecks")
+    if P.F["shen.report-failure"] then
+      assert(counts.hook > 0, "upstream diagnostic cases did not enter KL")
+    end
+  end
+end
 print("\nDone.")
