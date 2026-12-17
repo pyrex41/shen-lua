@@ -52,8 +52,17 @@ do
           .. " set SHEN_JIT=on to override.\n")
       end
       if jit.opt and os.getenv("SHEN_JIT_OPT") ~= "off" then
-        pcall(jit.opt.start,
-          "sizemcode=2048", "maxmcode=131072", "maxtrace=8000", "maxside=400")
+        local opts = {"sizemcode=2048", "maxmcode=131072", "maxtrace=8000", "maxside=400"}
+        -- The lower hot thresholds are an opt-in experiment. They reduce
+        -- interpreter time on load-heavy workloads, but their arm64 result
+        -- must be checked against x86 and sustained workloads before making
+        -- them the default. SHEN_JIT_TUNING=hot is intentionally separate
+        -- from SHEN_JIT_OPT=off, which restores the host defaults.
+        if os.getenv("SHEN_JIT_TUNING") == "hot" then
+          opts[#opts + 1] = "hotloop=500"
+          opts[#opts + 1] = "hotexit=100"
+        end
+        pcall(jit.opt.start, (table.unpack or unpack)(opts))
       end
       -- Some hosts leave the JIT nominally ON but deny the process executable
       -- trace memory (issue #55): macOS hardened-runtime binaries embedding

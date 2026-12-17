@@ -11,19 +11,72 @@ own kernel cache and fasl dir under $OUT, so every round after the first is
 warm. bench.lua expects the official tests at ../cl-source/ShenOSKernel-42/tests
 relative to each checkout (a symlink to the vendored tests/ works).
 """
-import subprocess, json, os, re, sys, time, hashlib
+import subprocess, json, os, re, sys, time, hashlib, platform
 ROOTS = {"base": os.environ["BASE"], "new": os.environ["NEW"]}
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.environ.get("OUT", "/tmp/shen-lua-ab")
 os.makedirs(B, exist_ok=True)
 TLA_DIR = os.environ.get("TLA_DIR", "")
 URDR_DIR = os.environ.get("URDR_DIR", "")
+RUN_ROWS = []
+
+def repo_meta(root):
+    """Return stable provenance for one side of an A/B run."""
+    def git(*args):
+        try:
+            return subprocess.check_output(["git", "-C", root, *args], text=True).strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    try:
+        lua_version = subprocess.check_output(["luajit", "-v"], text=True,
+                                              stderr=subprocess.STDOUT).strip()
+    except (OSError, subprocess.CalledProcessError):
+        lua_version = None
+    return {
+        "commit": git("rev-parse", "HEAD"),
+        "lua": lua_version,
+        "kernel": os.environ.get("SHEN_KERNEL", "default"),
+        "jit_opt": os.environ.get("SHEN_JIT_OPT", "default"),
+    }
+
 def env(impl, extra=None):
     e = dict(os.environ, SHEN_KERNEL_CACHE=f"{B}/kc.{impl}.bin", SHEN_FASL_DIR=f"{B}/fasl.{impl}")
     e.update(extra or {}); return e
 def rec(suite, impl, key, val, **kw):
+    row = dict(suite=suite, impl=impl, key=key, val=val, **kw)
+    RUN_ROWS.append(row)
     with open(f"{B}/results.jsonl", "a") as f:
-        f.write(json.dumps(dict(suite=suite, impl=impl, key=key, val=val, **kw)) + "\n")
+        f.write(json.dumps(row) + "\n")
+
+def write_history(series):
+    """Persist a self-contained result per commit for later comparison.
+
+    The raw A/B file remains the compatibility output. These per-side files
+    make a result auditable after the temporary OUT directory is gone.
+    """
+    machine = os.environ.get("PERF_MACHINE") or platform.node() or platform.machine()
+    machine = re.sub(r"[^A-Za-z0-9_.-]+", "_", machine)
+    series = re.sub(r"[^A-Za-z0-9_.-]+", "_", series)
+    for impl, root in ROOTS.items():
+        meta = repo_meta(root)
+        commit = meta["commit"] or "unknown"
+        out = os.path.join(root, "perf-history", "runs", machine, series,
+                           f"{commit}.json")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        payload = {
+            "schema": 1,
+            "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "machine": machine,
+            "series": series,
+            "implementation": impl,
+            "provenance": meta,
+            "samples": [r for r in RUN_ROWS if r["impl"] == impl],
+            "trace_stats": None,
+            "trace_stats_note": "Run with luajit -jv or -jdump separately; raw output is retained in OUT.",
+        }
+        with open(out, "w") as f:
+            json.dump(payload, f, indent=2, sort_keys=True)
+            f.write("\n")
 def shen_file(suite, impl, path, cwd, extra=None, digest=False):
     t0 = time.time(); r0 = os.times()
     p = subprocess.run([f"{ROOTS[impl]}/bin/shen", "--hush-load", path], cwd=cwd, env=env(impl, extra),
@@ -88,3 +141,4 @@ if __name__ == "__main__":
                     shen_file("urdr " + s, impl, f"shen/tests/{s}/run-tests.shen", URDR_DIR, digest=True)
             elif which == "deep":
                 shen_file("deep", impl, f"{HERE}/deep.shen", HERE)
+    write_history(os.environ.get("PERF_SERIES", which))
