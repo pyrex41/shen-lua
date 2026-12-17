@@ -31,6 +31,24 @@ test:
 certify:
 	$(LUA) run-kernel-tests.lua
 
+.PHONY: compose check-generated review-kernel check-compose
+
+compose: check-compose
+	@tools/run-compose.sh --only-changed --reindent \
+		--source klambda/43.7 --layers port/kernel \
+		--output klambda-port/overrides.kl
+
+check-compose:
+	@tools/check-compose.sh
+
+check-generated: check-compose
+	@test -f klambda-port/overrides.kl || { echo "missing generated klambda-port/overrides.kl; run make compose" >&2; exit 1; }
+	@sha256sum -c klambda-port/generated.sha256
+
+review-kernel:
+	@test -n "$(OLD)" -a -n "$(NEW)" || { echo "usage: make review-kernel OLD=... NEW=..." >&2; exit 2; }
+	@tools/run-compose.sh --review-against "$(OLD)" "$(NEW)"
+
 # golden: 27 typecheck and Prolog results, and the y-combinator's inference count.
 golden:
 	$(LUA) bench/golden_typecheck.lua compare

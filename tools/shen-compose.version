@@ -1,0 +1,8 @@
+tool = shen-compose
+version = 0.4.0
+source = https://github.com/tizoc/shen-compose/releases/tag/v0.4.0
+
+# Fill one sha256 per supported platform before enabling compose in CI.
+# An empty value is rejected by tools/run-compose.sh.
+darwin-arm64-sha256 =
+linux-x86_64-sha256 =
