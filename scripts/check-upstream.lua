@@ -2,7 +2,7 @@
 -- failures without signalling an error, so check both counters explicitly.
 local name = assert(arg[1], "expected a fixture name")
 local clients = {
-  grammar = {modules={"grammar"}, prefix="grammar-test", plain=true},
+  grammar = {modules={"grammar"}, prefix="grammar-test", total=91, plain=true},
   prop = {modules={"prop/smt"}, prefix="prop-test", total=68},
   regex = {modules={"regex"}, prefix="rx-test", total=111},
   ["regex-portable"] = {modules={"regex"}, prefix="rx-test", total=110},
