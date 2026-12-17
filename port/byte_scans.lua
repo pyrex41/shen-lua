@@ -35,12 +35,14 @@ function M.class(members)
     else error("bytes.class: invalid member") end
   end
   local out={}; for i=0,31 do out[i+1]=string.char(bits[i]) end
+  for i=33,96 do out[i]=string.char(0) end
   return table.concat(out)
 end
 function M.class_not(c)
   assert(#c >= 32, "bytes.class: invalid class")
   local out={}; for i=1,32 do out[i]=string.char(255-c:byte(i)) end
-  return M.class({}) :sub(1,0) .. table.concat(out) -- first table is sufficient for scans
+  for i=33,96 do out[i]=string.char(0) end
+  return table.concat(out)
 end
 function M.span(b,at,ending,c)
   check(b,at,ending); for i=at,ending-1 do if not member(c,byte(b,i)) then return i end end; return ending
