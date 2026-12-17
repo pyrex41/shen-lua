@@ -29,6 +29,15 @@ package.path = root .. "/?.lua;" .. package.path
 -- the bundle carries one kernel, chosen at build time
 local KERNEL_VERSION = require("kernels").select()
 local KLDIR = root .. "/klambda/" .. KERNEL_VERSION
+local composed = nil
+if KERNEL_VERSION == "43.9" then
+  local path = root .. "/klambda-port/overrides.kl"
+  local fh = io.open(path, "rb")
+  if fh then
+    composed = fh:read("*a")
+    fh:close()
+  end
+end
 
 local function read_file(path)
   local fh = assert(io.open(path, "rb"), "cannot open " .. path)
@@ -114,6 +123,7 @@ end
 
 emit("\nlocal KERNEL = " .. quote(blob) .. "\n")
 emit(("local KERNEL_VERSION = %q\n"):format(KERNEL_VERSION))
+emit("local COMPOSED_OVERRIDES = " .. (composed and quote(composed) or "nil") .. "\n")
 
 emit([[
 
@@ -136,6 +146,7 @@ end
 P = require("boot")
 P.KERNEL_CACHE_DATA = KERNEL   -- boot.load_kernel() takes the embedded path
 P.KL_SOURCES = kl              -- source fallback for a foreign LuaJIT
+P.COMPOSED_OVERRIDES = COMPOSED_OVERRIDES
 return require("shen")
 ]])
 

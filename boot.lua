@@ -810,14 +810,18 @@ local function composed_override_path()
 end
 
 local function load_composed_overrides()
-  local path = composed_override_path()
-  if not path then return false end
-  local source = read_file(path)
+  local source = P.COMPOSED_OVERRIDES
+  local path
   if not source then
-    if os.getenv("SHEN_COMPOSED_OVERRIDES") then
-      error("cannot open composed overrides: " .. path, 0)
+    path = composed_override_path()
+    if not path then return false end
+    source = read_file(path)
+    if not source then
+      if os.getenv("SHEN_COMPOSED_OVERRIDES") then
+        error("cannot open composed overrides: " .. path, 0)
+      end
+      return false
     end
-    return false
   end
   P.COMPOSED_SOURCE = source
   for _, form in ipairs(R.read_all(source)) do
