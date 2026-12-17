@@ -12,7 +12,7 @@ local function mutable(b) assert(type(b) == "table", "bytes: destination must be
 local function put(b,i,v) b[i] = v end
 
 function M.find(b, at, ending, value)
-  check(b,at,ending); if value > 255 then return ending end
+  check(b,at,ending); if value < 0 or value > 255 then return ending end
   for i=at,ending-1 do if byte(b,i) == value then return i end end
   return ending
 end
@@ -66,7 +66,7 @@ local function nibble(v)
   if v>=65 and v<=70 then return v-55 end
 end
 function M.unhex_mut(to,idx,b,at,ending)
-  mutable(to); check(b,at,ending); if (ending-at)%2==1 then return nil end
+  mutable(to); check(b,at,ending); assert(idx >= 0 and idx + math.floor((ending-at)/2) <= length(to), "bytes.unhex!: destination is too small"); if (ending-at)%2==1 then return nil end
   local k=idx
   for i=at,ending-1,2 do local hi,lo=nibble(byte(b,i)),nibble(byte(b,i+1)); if not hi or not lo then return nil end; put(to,k,hi*16+lo); k=k+1 end
   return to
