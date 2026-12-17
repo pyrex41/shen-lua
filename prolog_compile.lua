@@ -167,6 +167,10 @@ local BUILTIN_GOALS = {
   ["call"] = true,
 }
 
+-- Kernel 43.8 adds a few ordinary (non-CPS) helper calls inside CPS driver
+-- definitions.  Keep these explicitly whitelisted so a malformed goal still
+-- fails translation instead of accidentally bypassing the native ABI.
+
 -- A call to another predicate by name. Records the callee (the driver
 -- closure in typecheck_native.lua follows these) and resolves through MISS so
 -- a name with no native predicate raises E.native_miss rather than calling
