@@ -18,9 +18,7 @@ local exports = {"property", "same?", "dict-find", "pvar-offset", "bytes",
   "save-closed", "save-executable", "seal", "sealed?", "sealing", "bytes->string",
   "bytes-length", "function", "sqrt", "truncate", "bit-and", "bit-or", "bit-xor",
   "bit-not", "shift-left", "shift-right", "rotate32", "clz", "ctz", "popcount",
-  "bswap32", "s64", "s64!", "fl+", "fl-", "fl*", "fl/", "fl<", "fl>", "fl<=",
-  "fl>=", "fx+", "fx-", "fx*", "fx/", "fx<", "fx>", "fx<=", "fx>=", "fxquotient",
-  "fxremainder", "flsqrt"}
+  "bswap32", "s64", "s64!"}
 local pairs = {}
 for _, name in ipairs(exports) do pairs[#pairs + 1] = "[" .. name .. " | " .. name .. "]" end
 shen.eval("(shen.x.namespaces.publish shen-jit [" .. table.concat(pairs, " ") .. "])" )
@@ -41,12 +39,16 @@ local names = {"option", "result", "numbers", "word", "words", "bytes", "buffer"
   "native", "type-errors", "markdown", "prop", "regex", "io", "grammar", "json",
   "egraph", "codec", "smt"}
 local loaded, failures = {}, {}
+local seen_sources = {}
 for _, name in ipairs(names) do
   local ok, err = pcall(function()
     loader.load("vendor/shen-jit-v0.20", {name}, function(path, _, source)
       -- This is the real shen.lua reader/evaluator path. A module source is
       -- not transformed or mocked here.
-      shen.eval(source)
+      if not seen_sources[path] then
+        seen_sources[path] = true
+        shen.eval(source)
+      end
     end, false)
   end)
   if ok then loaded[#loaded + 1] = name else
@@ -58,7 +60,5 @@ end
 io.write("real modules loaded: ", #loaded, "/", #names, "\n")
 io.write("loaded names: ", table.concat(loaded, ", "), "\n")
 for _, failure in ipairs(failures) do io.write("FAIL: ", failure, "\n") end
--- The test is an evidence collector while adapters are incomplete. It must
--- report every failure but remain runnable in CI until the full L4 closure is
--- qualified.
+if #failures > 0 then os.exit(1) end
 return true

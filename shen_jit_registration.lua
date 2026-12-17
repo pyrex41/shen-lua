@@ -7,10 +7,13 @@ local W = require("shen_jit_word")
 local R = require("runtime")
 
 local M = {}
+local registered = setmetatable({}, {__mode = "k"})
 
 local function install(P, name, fn, arity)
   P.F[name] = fn
   P.FA[fn] = arity
+  registered[P] = registered[P] or {}
+  registered[P][name] = arity
 end
 
 function M.install(P)
@@ -56,24 +59,6 @@ function M.install(P)
   install(P, "property", P.F["shen-jit.property"], 3)
   install(P, "sqrt", math.sqrt, 1)
   install(P, "truncate", N.truncate, 1)
-  local function numeric(op)
-    return function(a, b)
-      if op == "<" then return a < b elseif op == ">" then return a > b
-      elseif op == "<=" then return a <= b elseif op == ">=" then return a >= b
-      elseif op == "/" then return a / b elseif op == "quotient" then return N.quotient(a, b)
-      elseif op == "remainder" then return N.remainder(a, b) end
-      return ({["+"] = function() return a + b end, ["-"] = function() return a - b end,
-        ["*"] = function() return a * b end})[op]()
-    end
-  end
-  for _, prefix in ipairs({"fl", "fx"}) do
-    for _, op in ipairs({"+", "-", "*", "/", "<", ">", "<=", ">="}) do
-      install(P, prefix .. op, numeric(op), 2)
-    end
-  end
-  install(P, "flsqrt", math.sqrt, 1)
-  install(P, "fxquotient", N.quotient, 2)
-  install(P, "fxremainder", N.remainder, 2)
   install(P, "buffer.storage", function(x) return x end, 1)
   install(P, "word.t", function(x) return x end, 1)
   install(P, "shen-jit.word-op", function(op, a, b)
@@ -89,11 +74,10 @@ function M.install(P)
   -- `fn` and namespace externals consult the kernel arity property rather
   -- than the Lua-side FA table. Refresh it after installing adapter names.
   local entries = {}
-  for name, fn in pairs(P.F) do
-    local arity = P.FA[fn]
+  for name, arity in pairs(registered[P] or {}) do
+    local fn = P.F[name]
     if arity then
       entries[#entries + 1] = R.intern(name); entries[#entries + 1] = arity
-      if P.F["systemf"] and not name:find("^shen%.") then pcall(P.F["systemf"], R.intern(name)) end
     end
   end
   P.F["shen.initialise-arity-table"](R.from_table(entries))

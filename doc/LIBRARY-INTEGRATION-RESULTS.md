@@ -9,15 +9,23 @@ with the remaining failures recorded rather than hidden.
 
 | Module | Result in shen-lua | First observed blocker |
 |---|---|---|
-| option, result | loaded with native namespace extension and vendored module/struct support | — |
-| native, type-errors | loaded | — |
-| numbers, word, words, buffer, markdown, prop, regex, io, grammar, json, egraph, codec, smt | blocked | `fl+ is not a legitimate function name` from the shen-jit external-function ABI. The source explicitly maps `systemf` over `fl+`, `fx+` and related names, while Shen 43.9's `record-and-evaluate` rejects those generated external definitions. Registration and `shen.sysfunc? fl+` both succeed, so this is a source-form validation boundary rather than a missing Lua function. |
+| option, result, numbers, word, native, type-errors, codec, smt | loaded | The adapter publishes only explicitly registered primitives and the kernel arity table. Source-defined `fl+`/`fx+` functions are left to `numbers.shen`. |
+| words | blocked | `count is not a legitimate function name` |
 | bytes | blocked | `fn: shen-jit.lower.builder is undefined` |
+| buffer, markdown | blocked | `shen-jit does not export pointer?` |
+| prop | blocked | `shen-jit does not export guard` |
+| regex | blocked | `unknown struct type: buffer.builder` |
+| io | blocked | `shen-jit does not export pointer-address` |
+| grammar | blocked | `unknown struct type: io.error` |
+| json | blocked | `unknown struct type: io.reader` |
+| egraph | blocked | `find is not a legitimate function name` |
 
 The `bytes` blocker is intentional. `define-native` requires shen-jit's
 `lower.builder` compiler service. The portable path is to add a composed
 source layer whose byte operations call registered Lua helpers. No fake
-lowering implementation is installed in this qualification run.
+lowering implementation is installed in this qualification run. The
+integration test deduplicates source evaluation and exits nonzero whenever any
+module remains blocked.
 
 The pinned shen-jit binary was used independently to run upstream fixtures.
 `json` passed 89/89 and `regex` passed 111/111. The other fixture attempts
