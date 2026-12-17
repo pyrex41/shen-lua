@@ -22,6 +22,22 @@ local FA = setmetatable({}, {__mode="k"})  -- Lua function -> arity
 local GLOBALS = {}       -- KL global variable namespace: name -> value
 P.F, P.FA, P.GLOBALS = F, FA, GLOBALS
 
+-- Every host override is registered through install below.  Keep the original
+-- kernel entry and arity beside the replacement so kernel upgrades can audit
+-- the complete override surface and differential specs can call both paths.
+-- This metadata is diagnostic only and does not participate in dispatch.
+P.NATIVE_OVERRIDES = {}
+function P.register_native_override(name, fn, arity, original)
+  local prior = P.NATIVE_OVERRIDES[name]
+  if prior then original = prior.original end
+  if original == nil then original = F[name] end
+  P.NATIVE_OVERRIDES[name] = {
+    native = fn, original = original, arity = arity,
+    original_arity = original and FA[original] or nil,
+  }
+  F[name] = fn; FA[fn] = arity
+end
+
 -- Allocation-attribution instrumentation (Part 1, THROWAWAY). Module-scope so
 -- both the compiled-KL allocation sites (ENV.BIND freeze-thunks, MKFUN lambda
 -- closures) and the native prolog prims share one counter table. Flag-gated;
@@ -1006,17 +1022,17 @@ function P.install_native_prolog()
     end
     return x
   end
-  F["shen.pvar?"] = is_pvar;        FA[is_pvar] = 1
-  F["shen.lazyderef"] = lazyderef;  FA[lazyderef] = 2
-  F["shen.deref"] = deref;          FA[deref] = 2
-  F["shen.bindv"] = bindv;          FA[bindv] = 3
-  F["shen.unwind"] = unwind;        FA[unwind] = 3
-  F["shen.bind!"] = bind_;          FA[bind_] = 4
-  F["shen.occurs-check?"] = occurs; FA[occurs] = 2
-  F["shen.lzy="] = lzy;             FA[lzy] = 4
-  F["shen.lzy=!"] = lzyoc;          FA[lzyoc] = 4
-  F["shen.newpv"] = newpv;          FA[newpv] = 1
-  F["shen.gc"] = gc;                FA[gc] = 2
+  P.register_native_override("shen.pvar?", is_pvar, 1)
+  P.register_native_override("shen.lazyderef", lazyderef, 2)
+  P.register_native_override("shen.deref", deref, 2)
+  P.register_native_override("shen.bindv", bindv, 3)
+  P.register_native_override("shen.unwind", unwind, 3)
+  P.register_native_override("shen.bind!", bind_, 4)
+  P.register_native_override("shen.occurs-check?", occurs, 2)
+  P.register_native_override("shen.lzy=", lzy, 4)
+  P.register_native_override("shen.lzy=!", lzyoc, 4)
+  P.register_native_override("shen.newpv", newpv, 1)
+  P.register_native_override("shen.gc", gc, 2)
 end
 
 -- Native overrides of the hottest GENERAL-purpose kernel functions (the
@@ -1076,6 +1092,7 @@ local function curried(sym, need, got)
   end)
 end
 function P.install_native_lambda_entry()
+  if P.KERNEL_SOURCE_TRUSTED == false then return end
   if NATIVE_LAMBDA_ENTRY then return end
   if type(F["arity"]) ~= "function" then return end
   local function lambda_entry(name)
@@ -1083,8 +1100,7 @@ function P.install_native_lambda_entry()
     if type(ar) ~= "number" or ar <= 0 or ar ~= math.floor(ar) then return NIL end
     return cons(name, curried(name, ar, {}))
   end
-  F["shen.lambda-entry"] = lambda_entry
-  FA[lambda_entry] = 1
+  P.register_native_override("shen.lambda-entry", lambda_entry, 1)
   NATIVE_LAMBDA_ENTRY = true
 end
 
@@ -2534,7 +2550,9 @@ function P.install_native_stdlib()
     return tree
   end
 
-  local function install(name, fn, arity) F[name] = fn; FA[fn] = arity end
+  local function install(name, fn, arity)
+    P.register_native_override(name, fn, arity)
+  end
   install("shen.<singleline>", singleline_p, 1)
   install("shen.<multiline>", multiline_p, 1)
   install("shen.<s-exprs>", s_exprs, 1)

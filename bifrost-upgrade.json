@@ -1,0 +1,9 @@
+{
+  "baseline": "43.9",
+  "digest": "c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d",
+  "stage": ["python3", "scripts/bifrost-upgrade.py", "stage"],
+  "build": ["python3", "scripts/bifrost-upgrade.py", "build"],
+  "certify": ["python3", "scripts/bifrost-upgrade.py", "certify"],
+  "probe": ["python3", "scripts/bifrost-upgrade.py", "probe"],
+  "paths": ["kernels.lua", "klambda", "tests"]
+}

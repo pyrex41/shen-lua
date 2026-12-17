@@ -5,7 +5,12 @@ Notable changes to shen-lua. Release notes for earlier versions are under
 
 ## [Unreleased]
 
-## [0.15.0] - candidate
+## [0.15.0] - 2026-12-17
+
+### Added
+
+- The [Bifrost upgrade adapter](doc/BIFROST-UPGRADE.md) checks compatible releases using the port’s own LuaJIT bundle. The 43.9 baseline can be rechecked without staging a diff.
+- Custom kernel trees must match their registered source fingerprint before native overrides can run.
 
 ### Changed
 

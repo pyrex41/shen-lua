@@ -136,9 +136,11 @@ print("kerneltests result:", ok2 and "ok" or e2)
 -- The suite passes only if it finished, nothing failed and every test ran. The number
 -- of tests belongs to the kernel release: a new kernel needs an entry in kernels.lua.
 -- SHEN_EXPECTED_TESTS is for this script's own spec.
+local bare = os.getenv("SHEN_NO_STDLIB") == "1"
 local EXPECTED_BY_KERNEL = {}
-for _, k in ipairs(require("kernels").list) do EXPECTED_BY_KERNEL[k.version] = k.tests end
+for _, k in ipairs(require("kernels").list) do EXPECTED_BY_KERNEL[k.version] = bare and k.bare or k.tests end
 local version = P.F["version"]()
+assert(version == P.KERNEL_VERSION, "selected and running kernels disagree")
 local EXPECTED = tonumber(os.getenv("SHEN_EXPECTED_TESTS")) or EXPECTED_BY_KERNEL[version]
 if not EXPECTED then
   print("FAILED: no expected test count for kernel " .. tostring(version)
@@ -158,7 +160,7 @@ if os.getenv("SHEN_TYPECHECK_NATIVE") == "require" then
   assert(counts.fallback == 0, "unexpected KL fallback during strict certification")
   if not os.getenv("SHEN_EXPECTED_TESTS") then
     assert(counts.native > 0, "no native typechecks")
-    if version == "43.8" or version == "43.9" then
+    if P.F["shen.report-failure"] then
       assert(counts.hook > 0, "upstream diagnostic cases did not enter KL")
     end
   end

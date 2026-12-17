@@ -8,7 +8,8 @@ local M = {
   list = {
     { version = "43.7", tests = 157, sigf = 467 },
     { version = "43.8", tests = 159, sigf = 467 },
-    { version = "43.9", tests = 159, sigf = 467 },
+    -- shen-sources 27b73d288dfc82e198173b6d7b6689a1cfcb0011, archive SHA256 c1f15da146c3b32e901925eacfba957dc7a2ba9908e1a4cc258a4d9e7374f63d
+    { version = "43.9", tests = 159, sigf = 467, extensions = 244, bare = 156, fingerprint = "8b9a544a" },
     { version = "43.4", tests = 154, sigf = 465 },
   },
 }
