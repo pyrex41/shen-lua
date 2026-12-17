@@ -7,9 +7,8 @@ local M = {
   -- sigf: signatures in shen.*sigf* after boot (test/boot_cache_spec.lua)
   list = {
     { version = "43.7", tests = 157, sigf = 467 },
-    -- Test and signature counts are filled from the first strict certification run.
-    { version = "43.8", tests = 0, sigf = 0 },
-    { version = "43.9", tests = 0, sigf = 0 },
+    { version = "43.8", tests = 159, sigf = 467 },
+    { version = "43.9", tests = 159, sigf = 467 },
     { version = "43.4", tests = 154, sigf = 465 },
   },
 }

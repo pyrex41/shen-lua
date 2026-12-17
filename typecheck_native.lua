@@ -61,6 +61,8 @@ local HANDPORTED = {
   ["shen.lookupsig"] = true,
   ["shen.search-user-datatypes"] = true,
   ["shen.show"] = true,
+  ["shen.watch"] = true,
+  ["shen.expression-failed"] = true,
 }
 
 -- the drivers native_typecheck enters directly; the kernel must define them
@@ -124,6 +126,10 @@ local REIMPLEMENTED = {
   { "t-star", "shen.search-user-datatypes" },
   { "t-star", "shen.search-user-datatypes-h" },   -- deref-hoisted kernels
   { "t-star", "shen.show" },
+  { "t-star", "shen.report-failure" },
+  { "t-star", "shen.watch-again" },
+  { "t-star", "shen.expression-failed" },
+  { "t-star", "shen.watch" },
   { "t-star", "shen.maxinfexceeded?" },
   -- prolog.kl primitives the translator lowers and the engine implements
   { "prolog", "shen.deref" },
@@ -177,6 +183,10 @@ local KNOWN = {
   ["shen.sigf"] = { ["9224dc17fb22e027"] = "43.1, 43.1+deref-hoist" },
   ["shen.search-user-datatypes"] = { ["f19996b77935e2cd"] = "43.1", ["bbdfd9a9f7dfc457"] = "43.1+deref-hoist", ["483d69ab4d98d601"] = "43.1@ec16a9f" },
   ["shen.search-user-datatypes-h"] = { ["absent"] = "43.1", ["a3924a95ecff6737"] = "43.1+deref-hoist" },
+  ["shen.watch"] = { absent = "through 43.7", ["f9bad38ca23bfa82"] = "43.8-43.9" },
+  ["shen.expression-failed"] = { absent = "through 43.7", ["9fe9e4e55d088141"] = "43.8-43.9" },
+  ["shen.watch-again"] = { absent = "through 43.7", ["87e9434ed70b0348"] = "43.8-43.9" },
+  ["shen.report-failure"] = { absent = "through 43.7", ["7e047257379fc50d"] = "43.8-43.9" },
   ["shen.show"] = { ["832effe9caab5eb7"] = "43.1, 43.1+deref-hoist" },
   ["shen.maxinfexceeded?"] = { ["effe20ceadf236e0"] = "43.1, 43.1+deref-hoist" },
   ["shen.deref"] = { ["108e6076d2b40cf4"] = "43.1, 43.1+deref-hoist" },
@@ -448,6 +458,12 @@ end
 -- hand-ported drivers
 -- ---------------------------------------------------------------------------
 local function install_handports()
+  -- With watching disabled report-failure does nothing and the expression
+  -- branch simply fails. Diagnostic queries retain KL's original cons cells.
+  NP["shen.expression-failed"] = function() return false end
+  NP["shen.watch"] = function()
+    error("watch reached outside a diagnostic typecheck", 0)
+  end
   -- shen.lookupsig (t-star.kl:52) + shen.sigf (t-star.kl:54) fused:
   -- assoc miss -> false; hit -> unify_oc(goal type, freshened raw sig type)
   NP["shen.lookupsig"] = function(name_t, type_t, n, cont)
@@ -764,20 +780,27 @@ function M.install(Pmod, Emod)
   --    KL typechecker, and stderr says why, once per cause.
   --    SHEN_TYPECHECK_NATIVE=require raises an error instead of falling back.
   local orig_typecheck_ref = nil  -- resolved lazily: t-star loads before us
+  M.dispatch_counts = { native = 0, hook = 0, fallback = 0 }
   local function typecheck_dispatch(expr, type_)
+    local hook = P.GLOBALS["shen.*type-failure-hook*"]
+    if hook ~= nil and hook ~= false then
+      M.dispatch_counts.hook = M.dispatch_counts.hook + 1
+      return orig_typecheck_ref(expr, type_)
+    end
     ensure_drivers()   -- translate the drivers on first typecheck (see above)
     if native_problems then
       fallback_notice("problems", native_problems)
     elseif n_fail == 0 and M.sigs_complete
        and P.GLOBALS["shen.*spy*"] ~= true then
       local ok, r = pcall(native_typecheck, expr, type_)
-      if ok then return r end
+      if ok then M.dispatch_counts.native = M.dispatch_counts.native + 1; return r end
       if E.is_native_miss(r) then
         fallback_notice("miss:" .. tostring(r.name), { tostring(r) })
       elseif r ~= M.NATIVE_MISS then
         error(r, 0)
       end
     end
+    M.dispatch_counts.fallback = M.dispatch_counts.fallback + 1
     return orig_typecheck_ref(expr, type_)
   end
   orig_typecheck_ref = F["shen.typecheck"]
