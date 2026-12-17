@@ -211,6 +211,16 @@ local FILES = {
   "extension-programmable-pattern-matching",
   "stlib"
 }
+if KERNEL_VERSION == "43.9" then
+  -- The source-location layer and type-errors library consume this extension.
+  -- Conformance tests also boot deliberately incomplete custom trees, so only
+  -- add it when that tree actually carries the optional KL file.
+  local source_positions = io.open(KLDIR .. "extension-source-positions.kl", "rb")
+  if source_positions then
+    source_positions:close()
+    table.insert(FILES, #FILES, "extension-source-positions")
+  end
+end
 
 -- ---- standard streams ----------------------------------------------------
 -- *stoutput*/*sterror* write to stdout/stderr; *stinput* reads stdin bytes.
@@ -787,6 +797,37 @@ local function compile_kernel(extsources, path, key, verbose)
   end
 end
 
+-- Load the generated compose layer after the pristine kernel and before native
+-- overrides. The release carries this file beside klambda/43.9. Custom
+-- SHEN_KL_DIR trees and older kernels bypass the generated layer.
+local function composed_override_path()
+  local explicit = os.getenv("SHEN_COMPOSED_OVERRIDES")
+  if KERNEL_VERSION ~= "43.9" then return nil end
+  if os.getenv("SHEN_KL_DIR") or P.KERNEL_CACHE_DATA then return nil end
+  if explicit and explicit ~= "" then return explicit end
+  return KLDIR .. "../../klambda-port/overrides.kl"
+end
+
+local function load_composed_overrides()
+  local source = P.COMPOSED_OVERRIDES
+  local path
+  if not source then
+    path = composed_override_path()
+    if not path then return false end
+    source = read_file(path)
+    if not source then
+      error("cannot open composed overrides: " .. path, 0)
+    end
+  end
+  P.COMPOSED_SOURCE = source
+  for _, form in ipairs(R.read_all(source)) do
+    local chunk = P.load_chunk(C.compile_top(form), "@compose/overrides.kl")
+    local ok, err = pcall(chunk)
+    if not ok then error("composed override failed: " .. tostring(err), 0) end
+  end
+  return true
+end
+
 local function load_kernel(verbose)
   -- Embedded kernel (single-file bundle, see build/make-bundle.lua):
   -- P.KERNEL_CACHE_DATA holds a write_cache-format blob baked in at bundle
@@ -801,6 +842,7 @@ local function load_kernel(verbose)
       compile_kernel(assert(P.KL_SOURCES, "embedded kernel bytecode unusable and no embedded .kl sources"),
                      nil, nil, verbose)
     end
+    load_composed_overrides()
     install_native_overrides()
     return
   end
@@ -812,6 +854,7 @@ local function load_kernel(verbose)
     local cached = read_cache(path, key)
     if cached then
       if load_cached(cached, verbose, " (cached)") then
+        load_composed_overrides()
         install_native_overrides()
         return
       end
@@ -819,6 +862,7 @@ local function load_kernel(verbose)
     end
   end
   compile_kernel(sources, path, key, verbose)
+  load_composed_overrides()
   install_native_overrides()
 end
 
@@ -1467,7 +1511,10 @@ local function install_fasl()
     if outer and outer.deps then
       outer.deps[#outer.deps + 1] = { path = fpath, content = content }
     end
-    local key = fasl_key(content)
+    -- Replay executes the recorded forms directly, bypassing the layer.
+    -- Keep the layer code and source name in its FASL identity.
+    local key = fasl_key(P.COMPOSED_SOURCE and
+      (P.COMPOSED_SOURCE .. "\0" .. fname .. "\0" .. content) or content)
     local path = dir .. "/" .. key .. ".fasl"
     local cached = fasl_read(path)
     if cached then
@@ -1481,7 +1528,10 @@ local function install_fasl()
       local outer0 = FASL_STACK[#FASL_STACK]
       local saved_in_chunk = outer0 and outer0.in_chunk
       if outer0 then outer0.in_chunk = true end
+      local prior = P.GLOBALS["*checking-file*"]
+      if P.COMPOSED_SOURCE then P.GLOBALS["*checking-file*"] = fname end
       local ok, err = pcall(fasl_replay, cached)
+      if P.COMPOSED_SOURCE then P.GLOBALS["*checking-file*"] = prior end
       if outer0 then outer0.in_chunk = saved_in_chunk end
       if ok then
         fasl_log("hit  " .. fname .. " " .. key)
@@ -1677,13 +1727,12 @@ local function initialise()
 end
 
 P.load_kernel = function(verbose)
+  -- Compose layers call lua.* primitives while the kernel is loaded. Register
+  -- those direct-call entries before compiling the generated KL.
+  require("lua_interop").install(P)
   load_kernel(verbose)
   install_hush_load()   -- before install_fasl: fasl wrappers stay outermost
   install_fasl()   -- after native overrides so the declare wrapper composes
-  -- Lua<->Shen interop surface (lua_interop.lua). Installed LAST so the
-  -- typed bridge (lua.function) sees the fully composed F["declare"]
-  -- (native-engine signature recording + fasl recording).
-  require("lua_interop").install(P)
 end
 P.initialise = initialise
 

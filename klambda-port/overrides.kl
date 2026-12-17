@@ -1,0 +1,5 @@
+(defun load (V1) (lua.with-source V1 (lambda Z2 (let W3 (value shen.*tc*) (let W4 (let W5 (get-time run) (let W6 (shen.load-help W3 (read-file V1)) (let W7 (get-time run) (let W8 (- W7 W5) (let W9 (pr (cn "
+run time: " (cn (str W8) " secs
+")) (stoutput)) W6))))) (let W10 (if W3 (pr (cn "
+typechecked in " (shen.app (inferences) " inferences
+" shen.a)) (stoutput)) shen.skip) loaded))))))

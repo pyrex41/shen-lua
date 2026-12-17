@@ -1,7 +1,6 @@
 -- lua_interop.lua : first-class Lua <-> Shen interop.
 --
--- Installed from boot.lua at the END of load_kernel (after the native
--- overrides and after install_fasl), so the typed bridge's `declare` call
+-- Registered before compiling port layers. The typed bridge's `declare` call
 -- composes with both the engine's signature recorder and the fasl cache's
 -- recording wrapper. All F["declare"] lookups happen at CALL time, never at
 -- install time, for the same reason.
@@ -498,6 +497,25 @@ function M.install(prims)
   -- () -- the table itself is lost. Use this (or return
   -- setmetatable({}, {}) from Lua) for a table you mean to keep and mutate.
   reg("lua.table-new", 0, function() return box({}) end)
+
+  -- Compose-layer bridge used by the source-location override. The second
+  -- argument is a one-argument Shen thunk so the source marker surrounds the
+  -- entire load transaction, including failures and nested loads.
+  reg("lua.with-source", 2, function(file, thunk)
+    if type(file) ~= "string" then ERR("lua.with-source: file must be a string") end
+    if type(thunk) ~= "function" then ERR("lua.with-source: thunk must be a function") end
+    local key = "*checking-file*"
+    local had = P.GLOBALS[key] ~= nil
+    local previous = P.GLOBALS[key]
+    P.GLOBALS[key] = file
+    local ok, result = pcall(P.APP, thunk, R.NIL)
+    if had then P.GLOBALS[key] = previous else P.GLOBALS[key] = nil end
+    if not ok then
+      if getmetatable(result) == R.Excn then error(result, 0) end
+      ERR("lua.with-source: " .. tostring(result))
+    end
+    return result
+  end)
 
   -- These functions accept the original decimal text and check arithmetic
   -- results. Plain Shen numeric literals and +, -, * retain their usual
