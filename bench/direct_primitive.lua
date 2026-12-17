@@ -1,5 +1,5 @@
 -- Compare the same Lua implementation through a composed direct call and an
--- ordinary F-table call. Measurements are interleaved to reduce drift.
+-- native installation without an intermediate wrapper. Measurements are interleaved to reduce drift.
 -- Usage: luajit bench/direct_primitive.lua [iterations] [samples] [-joff]
 local iterations = tonumber(arg[1]) or 1000000
 local samples = tonumber(arg[2]) or 7
@@ -13,7 +13,8 @@ local impl = function(x) return x + 1 end
 P.defdirect("lua.bench-direct", 1, impl, "LUA_BENCH_DIRECT")
 P.defprim("lua.bench-table", 1, impl)
 P.eval(R.read_all("(defun bench-direct (X) (lua.bench-direct X))")[1])
-P.eval(R.read_all("(defun bench-table (X) (lua.bench-table X))")[1])
+P.eval(R.read_all("(defun caller-composed (X) (bench-direct X))")[1])
+P.eval(R.read_all("(defun caller-native (X) (lua.bench-table X))")[1])
 
 local function run(name)
   local f = P.F[name]
@@ -26,9 +27,9 @@ end
 local direct, table_path = {}, {}
 for i = 1, samples do
   if i % 2 == 1 then
-    direct[i], table_path[i] = run("bench-direct"), run("bench-table")
+    direct[i], table_path[i] = run("caller-composed"), run("caller-native")
   else
-    table_path[i], direct[i] = run("bench-table"), run("bench-direct")
+    table_path[i], direct[i] = run("caller-native"), run("caller-composed")
   end
 end
 local function sorted(xs)
