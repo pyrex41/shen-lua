@@ -1,0 +1,7 @@
+(defun get (X P D) (lua.dict-get X P D))
+
+(defun put (X P V D) (lua.dict-put X P V D))
+
+(defun unput (X P D) (lua.dict-unput X P D))
+
+(defun arity (X) (lua.dict-arity X))

@@ -817,6 +817,25 @@ local function load_composed_overrides()
   return true
 end
 
+-- Dictionary wrappers are a separate, opt-in family. They are intentionally
+-- loaded after install_native_overrides has registered the Lua helpers and
+-- captured each compiled-KL fallback. This keeps 43.4/43.7 and custom kernels
+-- unchanged, and lets JIT-off users retain the old path unless requested.
+local function load_composed_dictionary_overrides()
+  if KERNEL_VERSION ~= "43.9" then return false end
+  if os.getenv("SHEN_COMPOSE_DICTIONARIES") ~= "1" then return false end
+  local path = os.getenv("SHEN_COMPOSED_DICTIONARIES")
+              or (KLDIR .. "../../klambda-port/dictionaries.kl")
+  local source = read_file(path)
+  if not source then error("cannot open composed dictionary overrides: " .. path, 0) end
+  for _, form in ipairs(R.read_all(source)) do
+    local chunk = P.load_chunk(C.compile_top(form), "@compose/dictionaries.kl")
+    local ok, err = pcall(chunk)
+    if not ok then error("composed dictionary override failed: " .. tostring(err), 0) end
+  end
+  return true
+end
+
 local function load_kernel(verbose)
   -- Embedded kernel (single-file bundle, see build/make-bundle.lua):
   -- P.KERNEL_CACHE_DATA holds a write_cache-format blob baked in at bundle
@@ -833,6 +852,7 @@ local function load_kernel(verbose)
     end
     load_composed_overrides()
     install_native_overrides()
+    load_composed_dictionary_overrides()
     return
   end
 
@@ -845,6 +865,7 @@ local function load_kernel(verbose)
       if load_cached(cached, verbose, " (cached)") then
         load_composed_overrides()
         install_native_overrides()
+        load_composed_dictionary_overrides()
         return
       end
       os.remove(path)  -- corrupt/stale dump: recompile below and rewrite
@@ -853,6 +874,7 @@ local function load_kernel(verbose)
   compile_kernel(sources, path, key, verbose)
   load_composed_overrides()
   install_native_overrides()
+  load_composed_dictionary_overrides()
 end
 
 -- ---- user-program fasl cache ----------------------------------------------

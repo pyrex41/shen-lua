@@ -4,10 +4,19 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 manifest="$root/port/kernel/manifest.shen"
 layer="$root/port/kernel/locations.shen"
+dict_layer="$root/port/kernel/dictionaries.shen"
 
-grep -Eq '^\(features "locations"\)' "$manifest" || { echo "manifest missing locations feature" >&2; exit 1; }
+grep -Eq '^\(features .*"locations"' "$manifest" || { echo "manifest missing locations feature" >&2; exit 1; }
 grep -Eq '^\(target "load\.shen"\)' "$layer" || { echo "locations layer target changed" >&2; exit 1; }
 grep -Eq '^\(override load\)' "$layer" || { echo "locations layer does not override load" >&2; exit 1; }
 grep -Eq '\(lua\.with-source File' "$layer" || { echo "locations layer lost direct Lua hook" >&2; exit 1; }
+grep -Eq '^\(target "sys\.shen"\)' "$dict_layer" || { echo "dictionary layer target changed" >&2; exit 1; }
+for fn in get put unput arity; do
+  grep -Eq "^\(override $fn\)" "$dict_layer" || { echo "dictionary layer missing $fn" >&2; exit 1; }
+done
+test -f "$root/klambda-port/dictionaries.kl" || { echo "missing generated dictionary KL" >&2; exit 1; }
+(cd "$root/klambda-port" && shasum -a 256 -c generated.sha256 >/dev/null) || {
+  echo "generated compose hash mismatch" >&2; exit 1;
+}
 
 echo "compose layer sources are structurally valid"
