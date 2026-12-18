@@ -1,0 +1,269 @@
+{
+  "implementation": "base",
+  "machine": "local-arm64",
+  "provenance": {
+    "commit": "fb81f555a3e3329f013f27577bb19a88153b222d",
+    "jit_opt": "default",
+    "jit_options_effective": [
+      "sizemcode=2048",
+      "maxmcode=131072",
+      "maxtrace=8000",
+      "maxside=400"
+    ],
+    "jit_tuning": "default",
+    "kernel": "default",
+    "lua": "LuaJIT 2.1.1785763465 -- Copyright (C) 2005-2026 Mike Pall. https://luajit.org/"
+  },
+  "recorded_at": "2026-12-17T18:20:55Z",
+  "samples": [
+    {
+      "impl": "base",
+      "key": "bench.lua process wall",
+      "suite": "bench.lua",
+      "val": 0.14710402488708496
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process CPU",
+      "suite": "bench.lua",
+      "val": 0.11
+    },
+    {
+      "impl": "base",
+      "key": "startup total (in-process)",
+      "suite": "bench.lua",
+      "val": 0.07
+    },
+    {
+      "impl": "base",
+      "key": "fib(25)",
+      "suite": "bench.lua",
+      "val": 0.0008
+    },
+    {
+      "impl": "base",
+      "key": "fib(28)",
+      "suite": "bench.lua",
+      "val": 0.0033
+    },
+    {
+      "impl": "base",
+      "key": "fib(30)",
+      "suite": "bench.lua",
+      "val": 0.0097
+    },
+    {
+      "impl": "base",
+      "key": "fib(32)",
+      "suite": "bench.lua",
+      "val": 0.0249
+    },
+    {
+      "impl": "base",
+      "key": "raw",
+      "suite": "bench.lua",
+      "text": true,
+      "val": "Cold startup: load=0.012s init=0.057s total=0.070s\n\n== fib (compiled through Shen) ==\n  fib(25) = 75025  in 0.0008s\n  fib(28) = 317811  in 0.0033s\n  fib(30) = 832040  in 0.0097s\n  fib(32) = 2178309  in 0.0249s\n\n== Einstein's riddle (Prolog backtracking, CPS-heavy) ==\n  (tests dir not found; skipping)\n\nDone.\n"
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process wall",
+      "suite": "bench.lua",
+      "val": 0.14659500122070312
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process CPU",
+      "suite": "bench.lua",
+      "val": 0.13
+    },
+    {
+      "impl": "base",
+      "key": "startup total (in-process)",
+      "suite": "bench.lua",
+      "val": 0.076
+    },
+    {
+      "impl": "base",
+      "key": "fib(25)",
+      "suite": "bench.lua",
+      "val": 0.0014
+    },
+    {
+      "impl": "base",
+      "key": "fib(28)",
+      "suite": "bench.lua",
+      "val": 0.0035
+    },
+    {
+      "impl": "base",
+      "key": "fib(30)",
+      "suite": "bench.lua",
+      "val": 0.0087
+    },
+    {
+      "impl": "base",
+      "key": "fib(32)",
+      "suite": "bench.lua",
+      "val": 0.0238
+    },
+    {
+      "impl": "base",
+      "key": "raw",
+      "suite": "bench.lua",
+      "text": true,
+      "val": "Cold startup: load=0.010s init=0.066s total=0.076s\n\n== fib (compiled through Shen) ==\n  fib(25) = 75025  in 0.0014s\n  fib(28) = 317811  in 0.0035s\n  fib(30) = 832040  in 0.0087s\n  fib(32) = 2178309  in 0.0238s\n\n== Einstein's riddle (Prolog backtracking, CPS-heavy) ==\n  (tests dir not found; skipping)\n\nDone.\n"
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process wall",
+      "suite": "bench.lua",
+      "val": 0.13614678382873535
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process CPU",
+      "suite": "bench.lua",
+      "val": 0.12000000000000004
+    },
+    {
+      "impl": "base",
+      "key": "startup total (in-process)",
+      "suite": "bench.lua",
+      "val": 0.07
+    },
+    {
+      "impl": "base",
+      "key": "fib(25)",
+      "suite": "bench.lua",
+      "val": 0.0007
+    },
+    {
+      "impl": "base",
+      "key": "fib(28)",
+      "suite": "bench.lua",
+      "val": 0.004
+    },
+    {
+      "impl": "base",
+      "key": "fib(30)",
+      "suite": "bench.lua",
+      "val": 0.0092
+    },
+    {
+      "impl": "base",
+      "key": "fib(32)",
+      "suite": "bench.lua",
+      "val": 0.026
+    },
+    {
+      "impl": "base",
+      "key": "raw",
+      "suite": "bench.lua",
+      "text": true,
+      "val": "Cold startup: load=0.011s init=0.059s total=0.070s\n\n== fib (compiled through Shen) ==\n  fib(25) = 75025  in 0.0007s\n  fib(28) = 317811  in 0.0040s\n  fib(30) = 832040  in 0.0092s\n  fib(32) = 2178309  in 0.0260s\n\n== Einstein's riddle (Prolog backtracking, CPS-heavy) ==\n  (tests dir not found; skipping)\n\nDone.\n"
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process wall",
+      "suite": "bench.lua",
+      "val": 0.13789105415344238
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process CPU",
+      "suite": "bench.lua",
+      "val": 0.10999999999999997
+    },
+    {
+      "impl": "base",
+      "key": "startup total (in-process)",
+      "suite": "bench.lua",
+      "val": 0.07
+    },
+    {
+      "impl": "base",
+      "key": "fib(25)",
+      "suite": "bench.lua",
+      "val": 0.0011
+    },
+    {
+      "impl": "base",
+      "key": "fib(28)",
+      "suite": "bench.lua",
+      "val": 0.0037
+    },
+    {
+      "impl": "base",
+      "key": "fib(30)",
+      "suite": "bench.lua",
+      "val": 0.0093
+    },
+    {
+      "impl": "base",
+      "key": "fib(32)",
+      "suite": "bench.lua",
+      "val": 0.0232
+    },
+    {
+      "impl": "base",
+      "key": "raw",
+      "suite": "bench.lua",
+      "text": true,
+      "val": "Cold startup: load=0.014s init=0.056s total=0.070s\n\n== fib (compiled through Shen) ==\n  fib(25) = 75025  in 0.0011s\n  fib(28) = 317811  in 0.0037s\n  fib(30) = 832040  in 0.0093s\n  fib(32) = 2178309  in 0.0232s\n\n== Einstein's riddle (Prolog backtracking, CPS-heavy) ==\n  (tests dir not found; skipping)\n\nDone.\n"
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process wall",
+      "suite": "bench.lua",
+      "val": 0.10157895088195801
+    },
+    {
+      "impl": "base",
+      "key": "bench.lua process CPU",
+      "suite": "bench.lua",
+      "val": 0.10000000000000009
+    },
+    {
+      "impl": "base",
+      "key": "startup total (in-process)",
+      "suite": "bench.lua",
+      "val": 0.058
+    },
+    {
+      "impl": "base",
+      "key": "fib(25)",
+      "suite": "bench.lua",
+      "val": 0.0006
+    },
+    {
+      "impl": "base",
+      "key": "fib(28)",
+      "suite": "bench.lua",
+      "val": 0.0026
+    },
+    {
+      "impl": "base",
+      "key": "fib(30)",
+      "suite": "bench.lua",
+      "val": 0.0073
+    },
+    {
+      "impl": "base",
+      "key": "fib(32)",
+      "suite": "bench.lua",
+      "val": 0.0189
+    },
+    {
+      "impl": "base",
+      "key": "raw",
+      "suite": "bench.lua",
+      "text": true,
+      "val": "Cold startup: load=0.011s init=0.047s total=0.058s\n\n== fib (compiled through Shen) ==\n  fib(25) = 75025  in 0.0006s\n  fib(28) = 317811  in 0.0026s\n  fib(30) = 832040  in 0.0073s\n  fib(32) = 2178309  in 0.0189s\n\n== Einstein's riddle (Prolog backtracking, CPS-heavy) ==\n  (tests dir not found; skipping)\n\nDone.\n"
+    }
+  ],
+  "schema": 1,
+  "series": "rc-strict-bench.lua",
+  "trace_stats": null,
+  "trace_stats_note": "Counts come from luajit -jv output when PERF_TRACE=1; raw output is retained in OUT."
+}

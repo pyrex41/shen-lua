@@ -1,0 +1,114 @@
+{
+  "implementation": "base",
+  "machine": "local-arm64",
+  "provenance": {
+    "commit": "fb81f555a3e3329f013f27577bb19a88153b222d",
+    "jit_opt": "default",
+    "jit_options_effective": [
+      "sizemcode=2048",
+      "maxmcode=131072",
+      "maxtrace=8000",
+      "maxside=400"
+    ],
+    "jit_tuning": "default",
+    "kernel": "default",
+    "lua": "LuaJIT 2.1.1785763465 -- Copyright (C) 2005-2026 Mike Pall. https://luajit.org/"
+  },
+  "recorded_at": "2026-12-17T18:19:24Z",
+  "samples": [
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua wall",
+      "suite": "kernel",
+      "val": 3.661595106124878
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua CPU",
+      "suite": "kernel",
+      "val": 3.37
+    },
+    {
+      "impl": "base",
+      "key": "passed",
+      "suite": "kernel",
+      "val": 157
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua wall",
+      "suite": "kernel",
+      "val": 0.5001039505004883
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua CPU",
+      "suite": "kernel",
+      "val": 0.3299999999999994
+    },
+    {
+      "impl": "base",
+      "key": "passed",
+      "suite": "kernel",
+      "val": 157
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua wall",
+      "suite": "kernel",
+      "val": 0.32013487815856934
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua CPU",
+      "suite": "kernel",
+      "val": 0.3099999999999996
+    },
+    {
+      "impl": "base",
+      "key": "passed",
+      "suite": "kernel",
+      "val": 157
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua wall",
+      "suite": "kernel",
+      "val": 0.3016359806060791
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua CPU",
+      "suite": "kernel",
+      "val": 0.2799999999999996
+    },
+    {
+      "impl": "base",
+      "key": "passed",
+      "suite": "kernel",
+      "val": 157
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua wall",
+      "suite": "kernel",
+      "val": 0.3178281784057617
+    },
+    {
+      "impl": "base",
+      "key": "run-kernel-tests.lua CPU",
+      "suite": "kernel",
+      "val": 0.3100000000000003
+    },
+    {
+      "impl": "base",
+      "key": "passed",
+      "suite": "kernel",
+      "val": 157
+    }
+  ],
+  "schema": 1,
+  "series": "release-kernel",
+  "trace_stats": null,
+  "trace_stats_note": "Counts come from luajit -jv output when PERF_TRACE=1; raw output is retained in OUT."
+}
