@@ -99,8 +99,7 @@ function M.install(P)
   -- effect, so the source-form call returns its argument unchanged.
   install(P, "shen-jit.guard", function(x) return x end, 1)
   install(P, "guard", P.F["shen-jit.guard"], 1)
-  install(P, "shen-jit.builder?", function(x) return false end, 1)
-  install(P, "builder?", P.F["shen-jit.builder?"], 1)
+  install(P, "shen-jit.builder?", function() return true end, 0)
   local function constant(x)
     if type(x) == "number" or type(x) == "string" or x == R.NIL then return true end
     if R.is_cons(x) then return constant(x[1]) and constant(x[2]) end
