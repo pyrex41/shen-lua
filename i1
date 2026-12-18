@@ -1,0 +1,63 @@
+ 6%  [string]:1
+  -- 100%  [string]:1
+ 6%  prims.lua:APP
+  -- 19%  prims.lua:141
+  -- 19%  prims.lua:155
+  -- 10%  prims.lua:151
+  -- 10%  prims.lua:113
+  --  7%  prims.lua:1087
+  --  7%  prims.lua:152
+  --  5%  prims.lua:1140
+  --  5%  prims.lua:1089
+  --  5%  prims.lua:1135
+ 5%  prolog_engine.lua:LZD
+  -- 68%  prolog_engine.lua:208
+  -- 16%  prolog_engine.lua:204
+  -- 14%  prolog_engine.lua:205
+  --  3%  prolog_engine.lua:206
+ 5%  runtime.lua:cons
+  -- 100%  runtime.lua:41
+ 5%  [string]:APP
+  -- 29%  [string]:56
+  -- 17%  [string]:4
+  -- 14%  [string]:5
+  --  9%  [string]:336
+  --  6%  [string]:51
+  --  6%  [string]:310
+  --  3%  [string]:57
+  --  3%  [string]:293
+  --  3%  [string]:67
+  --  3%  [string]:3
+  --  3%  [string]:27
+  --  3%  [string]:1
+  --  3%  [string]:126
+ 4%  prolog_engine.lua:BIND1
+  -- 97%  prolog_engine.lua:567
+  --  3%  prolog_engine.lua:579
+ 4%  runtime.lua:pcall
+  -- 100%  runtime.lua:376
+ 3%  prims.lua:f1
+  -- 21%  prims.lua:1087
+  --  8%  prims.lua:542
+  --  8%  prims.lua:1617
+  --  8%  prims.lua:2196
+  --  8%  prims.lua:1142
+  --  4%  prims.lua:2202
+  --  4%  prims.lua:2125
+  --  4%  prims.lua:1017
+  --  4%  prims.lua:1019
+  --  4%  prims.lua:750
+  --  4%  prims.lua:999
+  --  4%  prims.lua:1089
+  --  4%  prims.lua:2123
+  --  4%  prims.lua:1136
+  --  4%  prims.lua:1086
+  --  4%  prims.lua:1775
+ 3%  prims.lua:MKFUN
+  -- 100%  prims.lua:113
+ 3%  runtime.lua:is_cons
+  -- 100%  runtime.lua:42
+ 3%  prolog_engine.lua:thawH
+  -- 61%  prolog_engine.lua:221
+  -- 22%  prolog_engine.lua:567
+  -- 17%  prolog_engine.lua:220

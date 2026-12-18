@@ -1,0 +1,54 @@
+ 8%  runtime.lua:cons
+  -- 100%  runtime.lua:41
+ 6%  prims.lua:APP
+  -- 26%  prims.lua:141
+  -- 12%  prims.lua:1140
+  -- 12%  prims.lua:155
+  --  9%  prims.lua:125
+  --  9%  prims.lua:113
+  --  6%  prims.lua:1089
+  --  3%  prims.lua:149
+  --  3%  prims.lua:2530
+  --  3%  prims.lua:1499
+  --  3%  prims.lua:131
+  --  3%  prims.lua:153
+  --  3%  prims.lua:1087
+  --  3%  prims.lua:1484
+  --  3%  prims.lua:1139
+  --  3%  prims.lua:150
+ 6%  prims.lua:f1
+  -- 16%  prims.lua:541
+  -- 16%  prims.lua:2123
+  -- 13%  prims.lua:2196
+  --  9%  prims.lua:1087
+  --  9%  prims.lua:1017
+  --  9%  prims.lua:1775
+  --  6%  prims.lua:1089
+  --  6%  prims.lua:1019
+  --  3%  prims.lua:1628
+  --  3%  prims.lua:273
+  --  3%  prims.lua:1136
+  --  3%  prims.lua:190
+  --  3%  prims.lua:1617
+ 4%  [string]:1
+  -- 100%  [string]:1
+ 4%  prolog_engine.lua:LZD
+  -- 50%  prolog_engine.lua:208
+  -- 38%  prolog_engine.lua:205
+  -- 13%  prolog_engine.lua:204
+ 4%  [string]:APP
+  -- 27%  [string]:56
+  -- 23%  [string]:4
+  --  9%  [string]:132
+  --  9%  [string]:336
+  --  5%  [string]:126
+  --  5%  [string]:161
+  --  5%  [string]:5
+  --  5%  [string]:39
+  --  5%  [string]:9
+  --  5%  [string]:293
+  --  5%  [string]:51
+ 3%  runtime.lua:pcall
+  -- 100%  runtime.lua:376
+ 3%  runtime.lua:is_cons
+  -- 100%  runtime.lua:42
