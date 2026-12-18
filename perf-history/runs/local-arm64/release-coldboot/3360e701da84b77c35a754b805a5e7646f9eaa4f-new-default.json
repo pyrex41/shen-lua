@@ -1,0 +1,84 @@
+{
+  "implementation": "new",
+  "machine": "local-arm64",
+  "provenance": {
+    "commit": "3360e701da84b77c35a754b805a5e7646f9eaa4f",
+    "jit_opt": "default",
+    "jit_options_effective": [
+      "sizemcode=2048",
+      "maxmcode=131072",
+      "maxtrace=8000",
+      "maxside=400"
+    ],
+    "jit_tuning": "default",
+    "kernel": "default",
+    "lua": "LuaJIT 2.1.1785763465 -- Copyright (C) 2005-2026 Mike Pall. https://luajit.org/"
+  },
+  "recorded_at": "2026-12-17T18:19:13Z",
+  "samples": [
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) wall",
+      "suite": "boot",
+      "val": 0.503411054611206
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) CPU",
+      "suite": "boot",
+      "val": 0.42999999999999994
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) wall",
+      "suite": "boot",
+      "val": 0.3854868412017822
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) CPU",
+      "suite": "boot",
+      "val": 0.38000000000000017
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) wall",
+      "suite": "boot",
+      "val": 0.4278712272644043
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) CPU",
+      "suite": "boot",
+      "val": 0.41000000000000003
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) wall",
+      "suite": "boot",
+      "val": 0.45235419273376465
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) CPU",
+      "suite": "boot",
+      "val": 0.41000000000000003
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) wall",
+      "suite": "boot",
+      "val": 0.44536304473876953
+    },
+    {
+      "impl": "new",
+      "key": "cold `bin/shen -e (+ 1 2)` (no caches) CPU",
+      "suite": "boot",
+      "val": 0.41000000000000014
+    }
+  ],
+  "schema": 1,
+  "series": "release-coldboot",
+  "trace_stats": null,
+  "trace_stats_note": "Counts come from luajit -jv output when PERF_TRACE=1; raw output is retained in OUT."
+}

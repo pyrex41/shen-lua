@@ -1,0 +1,84 @@
+{
+  "implementation": "new",
+  "machine": "local-arm64",
+  "provenance": {
+    "commit": "3360e701da84b77c35a754b805a5e7646f9eaa4f",
+    "jit_opt": "default",
+    "jit_options_effective": [
+      "sizemcode=2048",
+      "maxmcode=131072",
+      "maxtrace=8000",
+      "maxside=400"
+    ],
+    "jit_tuning": "default",
+    "kernel": "default",
+    "lua": "LuaJIT 2.1.1785763465 -- Copyright (C) 2005-2026 Mike Pall. https://luajit.org/"
+  },
+  "recorded_at": "2026-12-17T18:19:09Z",
+  "samples": [
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` wall",
+      "suite": "boot",
+      "val": 0.43544697761535645
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` CPU",
+      "suite": "boot",
+      "val": 0.42
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` wall",
+      "suite": "boot",
+      "val": 0.06376504898071289
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` CPU",
+      "suite": "boot",
+      "val": 0.05000000000000002
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` wall",
+      "suite": "boot",
+      "val": 0.06136178970336914
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` CPU",
+      "suite": "boot",
+      "val": 0.050000000000000044
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` wall",
+      "suite": "boot",
+      "val": 0.05989718437194824
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` CPU",
+      "suite": "boot",
+      "val": 0.04999999999999988
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` wall",
+      "suite": "boot",
+      "val": 0.05771207809448242
+    },
+    {
+      "impl": "new",
+      "key": "warm `bin/shen -e (+ 1 2)` CPU",
+      "suite": "boot",
+      "val": 0.050000000000000044
+    }
+  ],
+  "schema": 1,
+  "series": "release-boot",
+  "trace_stats": null,
+  "trace_stats_note": "Counts come from luajit -jv output when PERF_TRACE=1; raw output is retained in OUT."
+}
