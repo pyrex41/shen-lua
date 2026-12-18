@@ -1,0 +1,5 @@
+local shen=require("shen"); local loader=require("library_loader"); local reg=require("shen_jit_registration")
+shen.boot{quiet=true}; reg.install(shen.prims); local d=loader.read("vendor/shen-jit-v0.20","json")
+local f=assert(io.open("vendor/shen-jit-v0.20/json.shen","rb")); local src=f:read("*a");f:close()
+local ok,err=xpcall(function() shen.eval(src) end,function(e) print(debug.traceback("JSON INIT",2)); return e end)
+print("ok",ok,err and err.msg or tostring(err))
