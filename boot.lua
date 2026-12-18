@@ -824,6 +824,9 @@ end
 local function load_composed_dictionary_overrides()
   if KERNEL_VERSION ~= "43.9" then return false end
   if os.getenv("SHEN_COMPOSE_DICTIONARIES") ~= "1" then return false end
+  if os.getenv("SHEN_KL_DIR") and not os.getenv("SHEN_COMPOSED_DICTIONARIES") then
+    return false
+  end
   local path = os.getenv("SHEN_COMPOSED_DICTIONARIES")
               or (KLDIR .. "../../klambda-port/dictionaries.kl")
   local source = read_file(path)
